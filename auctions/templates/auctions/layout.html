@@ -98,6 +98,36 @@
                                 <i class="bi bi-plus-circle-fill"></i> {{ t.nav_create }}
                             </a>
                         </li>
+                        {% if user.is_admin_user %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle text-danger fw-bold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-shield-lock-fill"></i> Admin Panel
+                            </a>
+                            <ul class="dropdown-menu shadow border-0 p-1 mt-1" style="border-radius: 12px; min-width: 220px;">
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold text-success" href="{% url 'admin_analytics' %}">
+                                        <i class="bi bi-graph-up-arrow me-2"></i> Analitika &amp; Gəlir Paneli
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold text-primary" href="{% url 'admin_deliveries' %}">
+                                        <i class="bi bi-truck me-2"></i> Anbar &amp; Çatdırılma Paneli
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold text-warning" href="{% url 'admin_reports' %}">
+                                        <i class="bi bi-shield-exclamation me-2"></i> Şikayətlər Paneli
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider my-1"></li>
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small fw-bold text-danger" href="/admin" target="_blank">
+                                        <i class="bi bi-gear-fill me-2"></i> Django Admin (/admin)
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                        {% endif %}
                     {% endif %}
                 </ul>
 
