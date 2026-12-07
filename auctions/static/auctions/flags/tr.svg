@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 26">
+  <defs><clipPath id="r"><rect width="36" height="26" rx="5"/></clipPath></defs>
+  <g clip-path="url(#r)">
+    <rect width="36" height="26" fill="#E30A17"/>
+    <circle cx="14.2" cy="13" r="5.6" fill="#FFFFFF"/>
+    <circle cx="15.6" cy="13" r="4.5" fill="#E30A17"/>
+    <polygon fill="#FFFFFF" points="20.2,13 22.8,13.85 21.2,11.65 21.2,14.35 22.8,12.15"/>
+  </g>
+</svg>
