@@ -166,6 +166,37 @@
                     </div>
                 </div>
 
+                <!-- Section 5: Avto Qalereya / Rəsmi Diler -->
+                <div class="mb-4 p-3 rounded-4 border" style="background: #fffbeb; border-color: #f59e0b !important;">
+                    <div class="form-check form-switch mb-2">
+                        {{ form.is_auto_gallery }}
+                        <label class="form-check-label fw-bold text-dark" for="{{ form.is_auto_gallery.id_for_label }}">
+                            <i class="bi bi-car-front-fill text-warning me-1"></i> {{ form.is_auto_gallery.label }}
+                        </label>
+                    </div>
+                    <p class="small text-muted mb-3">
+                        Avto qalereya, avtosalon və ya rəsmi dilersinizsə, bu seçimi aktiv edin — avtomobiliniz xüsusi <strong>Avto Qalereyalar</strong> bölməsində (son 1 ədəd / limitli buraxılış etiketi ilə) görünəcək.
+                    </p>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary mb-1">{{ form.gallery_name.label }}</label>
+                            {{ form.gallery_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary mb-1">{{ form.gallery_tag.label }}</label>
+                            {{ form.gallery_tag }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary mb-1">{{ form.vehicle_year.label }}</label>
+                            {{ form.vehicle_year }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary mb-1">{{ form.vehicle_mileage.label }}</label>
+                            {{ form.vehicle_mileage }}
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Submit Button -->
                 <div class="pt-3 border-top d-flex gap-2 justify-content-end">
                     <a href="{% url 'index' %}" class="btn btn-outline-secondary px-4">Ləğv Et</a>

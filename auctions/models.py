@@ -171,6 +171,20 @@ class Listing(models.Model):
     anti_sniping_enabled = models.BooleanField(default=True, verbose_name="Anti-Sniping aktivdir")
     anti_sniping_count = models.PositiveIntegerField(default=0, verbose_name="Anti-sniping uzadılma sayı")
 
+    # Avto Qalereya / Rəsmi Diler Hərracı (Car Showrooms & Limited Units)
+    GALLERY_TAG_CHOICES = [
+        ('', 'Standart elan'),
+        ('LAST_UNIT', 'Əldə qalan son 1 ədəd'),
+        ('LIMITED', 'Limitli Buraxılış (Limited Edition)'),
+        ('OFFICIAL_DEALER', 'Rəsmi Diler / Avtosalon'),
+        ('SHOWROOM_FLASH', 'Qalereya Təcili Hərracı'),
+    ]
+    is_auto_gallery = models.BooleanField(default=False, verbose_name="Avto Qalereya / Diler Elanıdır")
+    gallery_name = models.CharField(max_length=128, blank=True, null=True, verbose_name="Avto Qalereya / Şirkət Adı")
+    gallery_tag = models.CharField(max_length=32, choices=GALLERY_TAG_CHOICES, blank=True, default='', verbose_name="Qalereya Etiketi")
+    vehicle_year = models.PositiveIntegerField(blank=True, null=True, verbose_name="Buraxılış ili")
+    vehicle_mileage = models.CharField(max_length=64, blank=True, null=True, verbose_name="Yürüş (km)")
+
     def __str__(self):
         return f"{self.title} ({self.starting_bid} ₼)"
 

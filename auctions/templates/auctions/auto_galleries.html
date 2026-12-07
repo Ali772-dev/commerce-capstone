@@ -1,0 +1,186 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}Avto Qalereyalar və Limitli Avtomobil Hərracları | FireSale{% endblock %}
+
+{% block body %}
+<div class="container py-3">
+
+    <!-- Auto Gallery Premium Hero -->
+    <section class="rounded-4 p-4 p-md-5 mb-4 text-white position-relative overflow-hidden shadow"
+             style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #7c2d12 100%);">
+        <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
+            <div class="col-lg-8">
+                <span class="badge rounded-pill px-3 py-2 mb-3 fw-bold" style="background: rgba(255, 107, 0, 0.22); color: #ffb800; border: 1px solid rgba(255, 184, 0, 0.35);">
+                    <i class="bi bi-car-front-fill me-1"></i> RƏSMİ AVTO QALEREYALAR &amp; LİMİTLİ SATIŞLAR
+                </span>
+                <h1 class="display-6 fw-bold mb-2">Avto Qalereyalar və Diler Hərracları</h1>
+                <p class="text-white-50 mb-4">
+                    Avtosalonların və rəsmi dilerlərin <strong>əldə qalan son 1 ədəd</strong>, <strong>limitli buraxılış (Limited Edition)</strong> və eksklüziv avtomobilləri FireSale canlı hərraclarında cəmi <strong>10% beh</strong> ilə satışa çıxır.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'create' %}?type=gallery" class="btn btn-warning text-dark fw-bold rounded-pill px-4 py-2 shadow-sm">
+                        <i class="bi bi-plus-circle-fill me-1"></i> Avto Qalereya kimi Maşın Yerləşdir
+                    </a>
+                    <a href="{% url 'index' %}" class="btn btn-outline-light rounded-pill px-4 py-2">
+                        <i class="bi bi-grid-fill me-1"></i> Normal Hərraclara Keç
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="row g-2 text-center">
+                    <div class="col-6">
+                        <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);">
+                            <div class="fs-3 fw-bold text-warning">{{ listings|length }}</div>
+                            <div class="small text-white-50">Aktiv Avtomobil</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded-4" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);">
+                            <div class="fs-3 fw-bold text-info">10%</div>
+                            <div class="small text-white-50">Beh Təminatı</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="p-2 px-3 rounded-3 small text-white-50" style="background: rgba(255,255,255,0.06);">
+                            <i class="bi bi-patch-check-fill text-success me-1"></i> Təsdiqlənmiş Qalereya &amp; Anbar / Escrow Təminatı
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tag Filter Pills -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'auto_galleries' %}" class="btn btn-sm rounded-pill px-3 {% if not selected_tag %}btn-dark fw-bold{% else %}btn-outline-secondary{% endif %}">
+                Hamısı ({{ total_gallery_count }})
+            </a>
+            <a href="{% url 'auto_galleries' %}?tag=LAST_UNIT" class="btn btn-sm rounded-pill px-3 {% if selected_tag == 'LAST_UNIT' %}btn-danger fw-bold{% else %}btn-outline-danger{% endif %}">
+                <i class="bi bi-fire me-1"></i> Əldə qalan son 1 ədəd
+            </a>
+            <a href="{% url 'auto_galleries' %}?tag=LIMITED" class="btn btn-sm rounded-pill px-3 {% if selected_tag == 'LIMITED' %}btn-warning text-dark fw-bold{% else %}btn-outline-warning text-dark{% endif %}">
+                <i class="bi bi-gem me-1"></i> Limitli Buraxılış
+            </a>
+            <a href="{% url 'auto_galleries' %}?tag=OFFICIAL_DEALER" class="btn btn-sm rounded-pill px-3 {% if selected_tag == 'OFFICIAL_DEALER' %}btn-primary fw-bold{% else %}btn-outline-primary{% endif %}">
+                <i class="bi bi-building-check me-1"></i> Rəsmi Diler / Avtosalon
+            </a>
+            <a href="{% url 'auto_galleries' %}?tag=SHOWROOM_FLASH" class="btn btn-sm rounded-pill px-3 {% if selected_tag == 'SHOWROOM_FLASH' %}btn-success fw-bold{% else %}btn-outline-success{% endif %}">
+                <i class="bi bi-lightning-charge-fill me-1"></i> Qalereya Təcili Hərracı
+            </a>
+        </div>
+    </div>
+
+    <!-- Ad Placement Banner inside Auto Galleries -->
+    <div class="rounded-4 p-3 px-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 border border-2 border-dashed"
+         style="background: linear-gradient(90deg, #fff7ed 0%, #fef3c7 50%, #fff7ed 100%); border-color: #f97316 !important;">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-3 d-flex align-items-center justify-content-center text-white fw-bold shadow-sm"
+                 style="width: 44px; height: 44px; background: linear-gradient(135deg, #ff3b1f, #ff8c00); flex-shrink: 0;">
+                <i class="bi bi-megaphone-fill fs-5"></i>
+            </div>
+            <div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-warning text-dark rounded-pill" style="font-size: 0.68rem;">REKLAM YERİ · AVTO SPONSOR</span>
+                </div>
+                <div class="fw-bold text-dark">Burada da sizin reklamınız ola bilər!</div>
+                <div class="small text-muted">Avto qalereyanızı, avtomobil servisinizi və ya brendinizi minlərlə real alıcıya göstərin.</div>
+            </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#adContactModal">
+            <i class="bi bi-stars me-1 text-warning"></i> Reklam Yerləşdir
+        </button>
+    </div>
+
+    <!-- Auto Gallery Listings Grid -->
+    <div class="row g-4">
+        {% for item in listings %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden bg-white">
+                <div class="position-relative" style="height: 220px; background: #0f172a;">
+                    {% if item.display_image %}
+                        <img src="{{ item.display_image }}" class="w-100 h-100 object-fit-cover" alt="{{ item.title }}">
+                    {% else %}
+                        <div class="w-100 h-100 d-flex align-items-center justify-content-center text-white-50">
+                            <i class="bi bi-car-front fs-1"></i>
+                        </div>
+                    {% endif %}
+
+                    <!-- Gallery Special Badge -->
+                    <div class="position-absolute top-0 start-0 p-2 d-flex flex-column gap-1">
+                        {% if item.gallery_tag == 'LAST_UNIT' %}
+                            <span class="badge bg-danger rounded-pill px-3 py-1 shadow-sm">
+                                <i class="bi bi-fire me-1"></i> Əldə qalan son 1 ədəd
+                            </span>
+                        {% elif item.gallery_tag == 'LIMITED' %}
+                            <span class="badge bg-warning text-dark rounded-pill px-3 py-1 shadow-sm fw-bold">
+                                <i class="bi bi-gem me-1"></i> Limitli Buraxılış
+                            </span>
+                        {% elif item.gallery_tag == 'OFFICIAL_DEALER' %}
+                            <span class="badge bg-primary rounded-pill px-3 py-1 shadow-sm">
+                                <i class="bi bi-patch-check-fill me-1"></i> Rəsmi Diler
+                            </span>
+                        {% else %}
+                            <span class="badge bg-dark rounded-pill px-3 py-1 shadow-sm">
+                                <i class="bi bi-car-front-fill me-1"></i> Avto Qalereya
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="position-absolute top-0 end-0 p-2">
+                        <span class="badge bg-dark bg-opacity-75 text-white rounded-pill px-2 py-1 small">
+                            {{ item.deposit_percentage }}% Beh
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card-body d-flex flex-column p-3">
+                    <div class="d-flex align-items-center justify-content-between small text-muted mb-1">
+                        <span class="fw-semibold text-primary">
+                            <i class="bi bi-building-check me-1"></i>{{ item.gallery_name|default:item.seller_name|default:item.creator.username }}
+                        </span>
+                        {% if item.vehicle_year %}
+                            <span class="badge bg-light text-dark border">{{ item.vehicle_year }}</span>
+                        {% endif %}
+                    </div>
+
+                    <h5 class="fw-bold text-dark mb-1" style="font-size: 1.05rem;">{{ item.title }}</h5>
+                    <p class="small text-muted mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                        {{ item.description }}
+                    </p>
+
+                    {% if item.vehicle_mileage %}
+                    <div class="small text-secondary mb-2">
+                        <i class="bi bi-speedometer2 me-1 text-warning"></i> Yürüş: <strong>{{ item.vehicle_mileage }}</strong>
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Cari Təklif</div>
+                            <div class="fs-5 fw-bold text-success">{{ item.current_bid }} ₼</div>
+                        </div>
+                        <a href="{% url 'listing' item.id %}" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">
+                            <i class="bi bi-hammer me-1"></i> Təklif Ver
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+                <i class="bi bi-car-front fs-1 text-muted mb-2"></i>
+                <h5 class="fw-bold">Bu filtr üzrə aktiv avto qalereya elanı yoxdur</h5>
+                <p class="text-muted small mb-3">İlk avtomobilinizi qalereya hərracına çıxarın!</p>
+                <div>
+                    <a href="{% url 'create' %}?type=gallery" class="btn btn-warning text-dark fw-bold rounded-pill px-4">
+                        <i class="bi bi-plus-circle me-1"></i> Avtomobil Yerləşdir
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

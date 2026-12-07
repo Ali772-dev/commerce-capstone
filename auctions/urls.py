@@ -15,6 +15,7 @@ urlpatterns = [
     path("listing/<int:listing_id>/live-bids/", views.listing_live_bids, name="listing_live_bids"),
     path("watchlist/", views.watchlist, name="watchlist"),
     path("categories/", views.categories, name="categories"),
+    path("auto-galleries/", views.auto_galleries_view, name="auto_galleries"),
     
     # Profile & Social
     path("profile/", views.profile_view, name="my_profile"),

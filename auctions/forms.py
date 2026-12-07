@@ -17,7 +17,12 @@ class CreateListingForm(forms.ModelForm):
             'category', 
             'end_time',
             'seller_name', 
-            'phone_number'
+            'phone_number',
+            'is_auto_gallery',
+            'gallery_name',
+            'gallery_tag',
+            'vehicle_year',
+            'vehicle_mileage',
         ]
         widgets = {
             'title': forms.TextInput(attrs={
@@ -70,6 +75,26 @@ class CreateListingForm(forms.ModelForm):
                 'placeholder': '+994 50 123 45 67',
                 'class': 'form-control'
             }),
+            'is_auto_gallery': forms.CheckboxInput(attrs={
+                'class': 'form-check-input'
+            }),
+            'gallery_name': forms.TextInput(attrs={
+                'placeholder': 'Məs: Baku Auto Gallery / Porsche Center Baku',
+                'class': 'form-control'
+            }),
+            'gallery_tag': forms.Select(attrs={
+                'class': 'form-select'
+            }),
+            'vehicle_year': forms.NumberInput(attrs={
+                'placeholder': '2025',
+                'class': 'form-control',
+                'min': '1950',
+                'max': '2030'
+            }),
+            'vehicle_mileage': forms.TextInput(attrs={
+                'placeholder': 'Məs: 0 km (Yeni) və ya 12,000 km',
+                'class': 'form-control'
+            }),
         }
         labels = {
             'title': 'Məhsulun Başlığı',
@@ -82,6 +107,11 @@ class CreateListingForm(forms.ModelForm):
             'end_time': 'Hərracın Dəqiq Bitmə Vaxtı (BR-5, BR-6)',
             'seller_name': 'Satıcının Adı',
             'phone_number': 'Əlaqə Nömrəsi / WhatsApp',
+            'is_auto_gallery': 'Avto Qalereya / Rəsmi Diler bölməsində göstər',
+            'gallery_name': 'Avto Qalereya / Şirkət Adı',
+            'gallery_tag': 'Qalereya Xüsusi Etiketi (Son 1 ədəd / Limitli)',
+            'vehicle_year': 'Avtomobilin Buraxılış İli',
+            'vehicle_mileage': 'Yürüş (km)',
         }
 
     def clean_starting_bid(self):

@@ -64,6 +64,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'auto_galleries' %}active{% endif %}" href="{% url 'auto_galleries' %}">
+                            <i class="bi bi-car-front-fill text-warning"></i> {{ t.nav_auto_galleries }}
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'categories' %}active{% endif %}" href="{% url 'categories' %}">
                             <i class="bi bi-tags-fill"></i> {{ t.nav_categories }}
                         </a>
@@ -268,8 +273,55 @@
             {% endif %}
 
             {% block body %}{% endblock %}
+
+            <!-- Global Ad Placement Banner -->
+            <div class="mt-5 mb-2 rounded-4 p-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-3 border border-2 border-dashed bg-white shadow-sm"
+                 style="border-color: #cbd5e1 !important;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 d-flex align-items-center justify-content-center text-white"
+                         style="width: 42px; height: 42px; background: linear-gradient(135deg, #0f172a, #334155); flex-shrink: 0;">
+                        <i class="bi bi-badge-ad-fill fs-5 text-warning"></i>
+                    </div>
+                    <div>
+                        <span class="badge bg-secondary-subtle text-secondary rounded-pill mb-1" style="font-size: 0.68rem;">REKLAM YERİ · SPONSOR BANNER</span>
+                        <div class="fw-bold text-dark">Burada da sizin reklamınız ola bilər!</div>
+                        <div class="small text-muted">FireSale platformasında brendinizi, mağazanızı və ya avto qalereyanızı reklam edin.</div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#adContactModal">
+                    <i class="bi bi-megaphone me-1"></i> Reklam Yerləşdir
+                </button>
+            </div>
         </div>
     </main>
+
+    <!-- Modal: Reklam Yerləşdir (Ad Placement Inquiry) -->
+    <div class="modal fade" id="adContactModal" tabindex="-1" aria-labelledby="adContactModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="adContactModalLabel">
+                        <i class="bi bi-megaphone-fill text-warning me-2"></i>FireSale-də Reklam Yerləşdirin
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
+                </div>
+                <div class="modal-body small text-secondary">
+                    <p class="mb-3">
+                        Saytımızın ana səhifəsində, <strong>Avto Qalereyalar</strong> bölməsində və bütün elan səhifələrində sponsor banner yerləri mövcuddur.
+                    </p>
+                    <div class="p-3 rounded-3 bg-light border mb-3">
+                        <div class="fw-bold text-dark mb-1">Əlaqə və Reklam Paketləri:</div>
+                        <div><i class="bi bi-envelope-fill text-primary me-1"></i> E-poçt: <strong>ads@firesale.az</strong></div>
+                        <div><i class="bi bi-telephone-fill text-success me-1"></i> Əlaqə: <strong>+994 50 000 00 00</strong></div>
+                        <div><i class="bi bi-car-front-fill text-warning me-1"></i> Avto Qalereyalar üçün xüsusi tərəfdaşlıq paketi aktivdir.</div>
+                    </div>
+                    <a href="{% url 'report_issue' %}" class="btn btn-primary w-100 rounded-pill fw-bold">
+                        <i class="bi bi-send-fill me-1"></i> Reklam Müraciəti Göndər
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Modern Footer -->
     <footer class="site-footer">

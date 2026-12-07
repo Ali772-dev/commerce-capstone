@@ -328,10 +328,18 @@ def create_listing(request):
             messages.success(request, f"'{listing.title}' hərrac elanı uğurla dərc edildi!")
             return redirect('listing', listing_id=listing.id)
     else:
-        form = CreateListingForm(initial={
+        initial = {
             'seller_name': request.user.get_full_name() or request.user.username,
-            'phone_number': request.user.phone
-        })
+            'phone_number': request.user.phone,
+        }
+        if request.GET.get('type') == 'gallery':
+            initial.update({
+                'is_auto_gallery': True,
+                'category': 'vehicles',
+                'deposit_percentage': 10,
+                'gallery_tag': 'LAST_UNIT',
+            })
+        form = CreateListingForm(initial=initial)
 
     return render(request, 'auctions/create_listing.html', {
         'form': form
@@ -827,6 +835,29 @@ def watchlist(request):
 
     return render(request, "auctions/watchlist.html", {
         "items": items
+    })
+
+
+def auto_galleries_view(request):
+    """Avto Qalereyalar və Rəsmi Dilerlərin limitli / son 1 ədəd avtomobil hərracları bölməsi."""
+    close_expired_auctions()
+    selected_tag = request.GET.get('tag', '').strip()
+
+    base_qs = Listing.objects.filter(
+        is_active=True
+    ).filter(
+        Q(is_auto_gallery=True) | Q(category='vehicles')
+    ).select_related('creator').prefetch_related(
+        Prefetch('bids', queryset=Bid.objects.order_by('-amount'))
+    ).order_by('-is_auto_gallery', '-created_at')
+
+    total_gallery_count = base_qs.count()
+    listings = base_qs.filter(gallery_tag=selected_tag) if selected_tag else base_qs
+
+    return render(request, "auctions/auto_galleries.html", {
+        "listings": listings,
+        "selected_tag": selected_tag,
+        "total_gallery_count": total_gallery_count,
     })
 
 

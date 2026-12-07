@@ -40,7 +40,7 @@
 </section>
 
 <!-- Filter & Search Card (FT-5 Tələbi: Ad, Kateqoriya və Qiymət Aralığı ilə Süzgəc) -->
-<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-3 bg-white">
     <form method="get" action="{% url 'index' %}" class="row g-2 align-items-end">
         <!-- Açar sözlə axtarış -->
         <div class="col-lg-3 col-md-6">
@@ -100,6 +100,40 @@
             {% endif %}
         </div>
     </form>
+</div>
+
+<!-- Auto Galleries Quick Promo + Ad Placement Banner -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="h-100 rounded-4 p-3 px-4 text-white d-flex align-items-center justify-content-between gap-3 shadow-sm"
+             style="background: linear-gradient(135deg, #0f172a 0%, #7c2d12 100%);">
+            <div>
+                <span class="badge bg-warning text-dark rounded-pill mb-1" style="font-size: 0.68rem;">
+                    <i class="bi bi-car-front-fill me-1"></i> AVTO QALEREYALAR
+                </span>
+                <div class="fw-bold">Son 1 ədəd &amp; Limitli Avtomobil Hərracları</div>
+                <div class="small text-white-50">Rəsmi avtosalonların xüsusi maşınları 10% beh ilə!</div>
+            </div>
+            <a href="{% url 'auto_galleries' %}" class="btn btn-warning btn-sm text-dark fw-bold rounded-pill px-3 text-nowrap">
+                Bölməyə Keç &rarr;
+            </a>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="h-100 rounded-4 p-3 px-4 d-flex align-items-center justify-content-between gap-3 border border-2 border-dashed"
+             style="background: linear-gradient(90deg, #fff7ed 0%, #fef3c7 100%); border-color: #f97316 !important;">
+            <div>
+                <span class="badge bg-danger rounded-pill mb-1" style="font-size: 0.68rem;">
+                    <i class="bi bi-megaphone-fill me-1"></i> REKLAM YERİ
+                </span>
+                <div class="fw-bold text-dark">Burada da sizin reklamınız ola bilər!</div>
+                <div class="small text-muted">Brendinizi FireSale ana səhifəsində minlərlə alıcıya göstərin.</div>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm rounded-pill px-3 fw-semibold text-nowrap" data-bs-toggle="modal" data-bs-target="#adContactModal">
+                Reklam Ver
+            </button>
+        </div>
+    </div>
 </div>
 
 <!-- Section Header -->

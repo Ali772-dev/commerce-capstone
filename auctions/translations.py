@@ -11,6 +11,7 @@ TRANSLATIONS = {
     "az": {
         "site_tagline": "Onlayn Hərrac Platforması",
         "nav_auctions": "Hərraclar",
+        "nav_auto_galleries": "Avto Qalereyalar",
         "nav_categories": "Kateqoriyalar",
         "nav_users": "İstifadəçilər",
         "nav_watchlist": "İstək Siyahısı",
@@ -55,6 +56,7 @@ TRANSLATIONS = {
     "en": {
         "site_tagline": "Online Auction Platform",
         "nav_auctions": "Auctions",
+        "nav_auto_galleries": "Auto Galleries",
         "nav_categories": "Categories",
         "nav_users": "Users",
         "nav_watchlist": "Watchlist",
@@ -99,6 +101,7 @@ TRANSLATIONS = {
     "ru": {
         "site_tagline": "Онлайн-Аукцион Платформа",
         "nav_auctions": "Аукционы",
+        "nav_auto_galleries": "Автосалоны",
         "nav_categories": "Категории",
         "nav_users": "Пользователи",
         "nav_watchlist": "Избранное",
@@ -143,6 +146,7 @@ TRANSLATIONS = {
     "tr": {
         "site_tagline": "Online Açık Artırma Platformu",
         "nav_auctions": "Açık Artırmalar",
+        "nav_auto_galleries": "Oto Galeriler",
         "nav_categories": "Kategoriler",
         "nav_users": "Kullanıcılar",
         "nav_watchlist": "İzleme Listesi",
