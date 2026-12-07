@@ -307,7 +307,43 @@ def create_listing(request):
             listing.creator = request.user
             listing.seller_name = listing.seller_name or request.user.get_full_name() or request.user.username
             listing.phone_number = listing.phone_number or request.user.phone
+
+            # Elan yaradılarkən VIP Önə Çıxarma seçilibsə
+            vip_days_key = request.POST.get('vip_days', '0')
+            vip_packages = {
+                '3': (3, Decimal('10.00')),
+                '7': (7, Decimal('20.00')),
+                '30': (30, Decimal('50.00')),
+            }
+            vip_activated_days = 0
+            vip_price = Decimal('0.00')
+            if vip_days_key in vip_packages:
+                days, price = vip_packages[vip_days_key]
+                if request.user.deposit_balance >= price:
+                    request.user.deposit_balance -= price
+                    request.user.save(update_fields=['deposit_balance'])
+                    listing.is_vip = True
+                    listing.vip_until = timezone.now() + timezone.timedelta(days=days)
+                    vip_activated_days = days
+                    vip_price = price
+                else:
+                    messages.warning(
+                        request,
+                        f"VIP reklam üçün cüzdanda kifayət qədər vəsait olmadığı üçün ({price} ₼) elan standart olaraq dərc edildi."
+                    )
+
             listing.save()
+
+            if vip_activated_days > 0:
+                WalletTransaction.objects.create(
+                    user=request.user,
+                    transaction_type='VIP_PROMOTION',
+                    amount=-vip_price,
+                    balance_after=request.user.deposit_balance,
+                    status='SUCCESS',
+                    listing=listing,
+                    description=f"'{listing.title}' elanı dərc edilərkən {vip_activated_days} günlük VIP önə çıxarıldı ({vip_price} ₼)"
+                )
 
             # Əlavə şəkillər yüklənibsə ProductImage modelinə yazırıq (Çoxsaylı şəkil dəstəyi)
             extra_images = request.FILES.getlist('extra_images')

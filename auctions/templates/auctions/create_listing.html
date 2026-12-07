@@ -205,6 +205,51 @@
                     </div>
                 </div>
 
+                <!-- Section 6: VIP Önə Çıxarma (Reklam Seçimi) -->
+                <div class="mb-4 p-3 rounded-4 border" style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border-color: #f59e0b !important;">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div class="fw-bold text-dark">
+                            <i class="bi bi-star-fill text-warning me-1"></i> Elanı VIP Et / Önə Çıxar (İstəyə görə)
+                        </div>
+                        <a href="{% url 'plans' %}" class="small fw-bold text-primary text-decoration-none">
+                            <i class="bi bi-gem me-1"></i> Aylıq Paketlərə Bax &rarr;
+                        </a>
+                    </div>
+                    <p class="small text-muted mb-3">
+                        VIP seçsəniz, elanınız dərhal qızılı <strong>VIP</strong> nişanı ilə ana səhifədə və Avto Qalereyalarda <strong>ən yuxarıda</strong> görünəcək. (Cüzdan balansınız: <strong>{{ user.deposit_balance }} ₼</strong>)
+                    </p>
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3">
+                            <input type="radio" class="btn-check" name="vip_days" id="vipNone" value="0" checked>
+                            <label class="btn btn-outline-secondary w-100 py-2 small rounded-3" for="vipNone">
+                                <div class="fw-bold">Standart</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">Pulsuz (0 ₼)</div>
+                            </label>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <input type="radio" class="btn-check" name="vip_days" id="vip3" value="3">
+                            <label class="btn btn-outline-warning text-dark w-100 py-2 small rounded-3" for="vip3">
+                                <div class="fw-bold"><i class="bi bi-star-fill text-warning me-1"></i>3 Gün VIP</div>
+                                <div style="font-size: 0.72rem;">10.00 ₼</div>
+                            </label>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <input type="radio" class="btn-check" name="vip_days" id="vip7" value="7">
+                            <label class="btn btn-outline-warning text-dark w-100 py-2 small rounded-3" for="vip7">
+                                <div class="fw-bold"><i class="bi bi-star-fill text-warning me-1"></i>7 Gün VIP</div>
+                                <div style="font-size: 0.72rem;">20.00 ₼</div>
+                            </label>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <input type="radio" class="btn-check" name="vip_days" id="vip30" value="30">
+                            <label class="btn btn-outline-warning text-dark w-100 py-2 small rounded-3" for="vip30">
+                                <div class="fw-bold"><i class="bi bi-star-fill text-warning me-1"></i>30 Gün VIP</div>
+                                <div style="font-size: 0.72rem;">50.00 ₼</div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Submit Button -->
                 <div class="pt-3 border-top d-flex gap-2 justify-content-end">
                     <a href="{% url 'index' %}" class="btn btn-outline-secondary px-4">Ləğv Et</a>

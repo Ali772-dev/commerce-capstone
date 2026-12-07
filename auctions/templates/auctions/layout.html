@@ -197,6 +197,11 @@
                                     </a>
                                 </li>
                                 <li>
+                                    <a class="dropdown-item rounded py-2 small fw-semibold text-primary" href="{% url 'plans' %}">
+                                        <i class="bi bi-gem me-2 text-primary"></i> {{ t.nav_plans }} ({{ user.active_subscription_plan }})
+                                    </a>
+                                </li>
+                                <li>
                                     <a class="dropdown-item rounded py-2 small" href="{% url 'watchlist' %}">
                                         <i class="bi bi-bookmark-heart me-2 text-danger"></i> {{ t.nav_watchlist }}
                                     </a>
