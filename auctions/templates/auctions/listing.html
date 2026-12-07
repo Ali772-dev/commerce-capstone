@@ -556,6 +556,27 @@
                 </div>
             {% endif %}
 
+            <!-- Elanı Paylaş (WhatsApp / Telegram / Linki Kopyala) -->
+            <div class="mt-3 p-2 px-3 rounded-4 bg-light border d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small fw-semibold text-secondary">
+                    <i class="bi bi-share-fill text-primary me-1"></i> Paylaş:
+                </span>
+                <div class="d-flex gap-1 flex-wrap">
+                    <a href="https://wa.me/?text={{ product.title|urlencode }}%20-%20{{ request.build_absolute_uri|urlencode }}"
+                       target="_blank" rel="noopener" class="btn btn-sm btn-success rounded-pill px-3 py-1" style="font-size: 0.78rem;">
+                        <i class="bi bi-whatsapp me-1"></i> WhatsApp
+                    </a>
+                    <a href="https://t.me/share/url?url={{ request.build_absolute_uri|urlencode }}&text={{ product.title|urlencode }}"
+                       target="_blank" rel="noopener" class="btn btn-sm btn-info text-white rounded-pill px-3 py-1" style="font-size: 0.78rem;">
+                        <i class="bi bi-telegram me-1"></i> Telegram
+                    </a>
+                    <button type="button" id="copyListingLinkBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1" style="font-size: 0.78rem;"
+                            onclick="navigator.clipboard.writeText(window.location.href).then(()=>{this.innerHTML='<i class=\'bi bi-check2 me-1\'></i> Kopyalandı ✓'; setTimeout(()=>{this.innerHTML='<i class=\'bi bi-link-45deg me-1\'></i> Linki Kopyala';}, 2000);});">
+                        <i class="bi bi-link-45deg me-1"></i> Linki Kopyala
+                    </button>
+                </div>
+            </div>
+
             <!-- VIP Önə Çıxarma (Reklam) — Satıcı və ya Admin üçün -->
             {% if user.is_authenticated and product.is_active %}
                 {% if user == product.creator or user.is_admin_user %}

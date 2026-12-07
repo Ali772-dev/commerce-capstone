@@ -20,6 +20,11 @@
 
     <!-- Custom Styles -->
     <link href="{% static 'auctions/styles.css' %}" rel="stylesheet">
+    <script>
+        if (localStorage.getItem('firesale_theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    </script>
 </head>
 <body>
 
@@ -31,8 +36,11 @@
                 <span class="firesale-wordmark" data-no-translate>Fire<span class="firesale-accent">Sale</span></span>
             </a>
 
-            <!-- Always-visible 4-Language Switcher (placed immediately left of the 3-line menu icon) -->
+            <!-- Always-visible Dark Mode + 4-Language Switcher (left of the 3-line menu icon) -->
             <div class="d-flex align-items-center gap-2 ms-auto order-lg-last">
+                <button type="button" id="themeToggleBtn" class="btn btn-light btn-sm rounded-circle border d-flex align-items-center justify-content-center shadow-sm" style="width: 34px; height: 34px;" title="Gecə / Gündüz Rejimi">
+                    <i class="bi bi-moon-stars-fill text-dark" id="themeToggleIcon"></i>
+                </button>
                 <div class="dropdown" data-no-translate>
                     <button class="btn btn-light btn-sm rounded-pill px-2 py-1 border d-flex align-items-center gap-1 shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Dil seçimi / Language">
                         <img src="{% static 'auctions/flags/' %}{{ current_lang|default:'az' }}.svg" alt="{{ current_lang_obj.name|default:'Azərbaycan' }}" style="width: 24px; height: 17px; border-radius: 4px; object-fit: cover; box-shadow: 0 1px 3px rgba(0,0,0,0.18);">
@@ -473,6 +481,31 @@
 
     <!-- Custom Micro-Interactions Script -->
     <script>
+        // Dark Mode Toggle (Gecə / Gündüz Rejimi)
+        (function () {
+            const btn = document.getElementById('themeToggleBtn');
+            const icon = document.getElementById('themeToggleIcon');
+            if (!btn || !icon) return;
+
+            function syncIcon() {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                icon.className = isDark ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars-fill text-dark';
+            }
+            syncIcon();
+
+            btn.addEventListener('click', function () {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                if (isDark) {
+                    document.documentElement.removeAttribute('data-theme');
+                    localStorage.setItem('firesale_theme', 'light');
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    localStorage.setItem('firesale_theme', 'dark');
+                }
+                syncIcon();
+            });
+        })();
+
         // Navbar shadow on scroll
         window.addEventListener('scroll', function() {
             const navbar = document.querySelector('.site-navbar');
