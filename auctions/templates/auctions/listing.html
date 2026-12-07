@@ -671,6 +671,12 @@
                     {% if product.inspection_report %}
                         <div class="text-muted mt-1">{{ product.inspection_report }}</div>
                     {% endif %}
+                    {% if product.category == 'vehicles' or product.is_auto_gallery %}
+                        <div class="mt-2 pt-2 border-top text-dark" style="font-size: 0.78rem;">
+                            <i class="bi bi-card-heading text-primary me-1"></i>
+                            <strong>Texpasport &amp; DYP:</strong> Hərracdan sonra salonda canlı baxış, həbs/cərimə yoxlanışı və Notariat/DYP üzərindən yeni texpasportun alıcının adına keçirilməsi FireSale Escrow zəmanəti ilə icra olunur.
+                        </div>
+                    {% endif %}
                 </div>
             {% endif %}
 
