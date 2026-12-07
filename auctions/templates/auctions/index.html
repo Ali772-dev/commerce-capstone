@@ -153,7 +153,7 @@
 <div class="row g-4" id="listingsGrid">
     {% for listing in listings %}
     <div class="col-lg-4 col-md-6 listing-item">
-        <div class="listing-card">
+        <div class="listing-card {% if listing.is_vip_active %}border border-2 border-warning{% endif %}" {% if listing.is_vip_active %}style="box-shadow: 0 8px 24px rgba(245, 158, 11, 0.22);"{% endif %}>
             <!-- Image Area -->
             <div class="listing-card-img-wrap">
                 {% if listing.display_image %}
@@ -166,7 +166,12 @@
                 {% endif %}
 
                 <!-- Floating Badges -->
-                <span class="badge-tag-category">
+                {% if listing.is_vip_active %}
+                    <span class="badge bg-warning text-dark fw-bold position-absolute top-0 start-0 m-2 px-2 py-1 rounded-pill shadow" style="z-index: 4; font-size: 0.72rem;">
+                        <i class="bi bi-star-fill me-1"></i> VIP
+                    </span>
+                {% endif %}
+                <span class="badge-tag-category" {% if listing.is_vip_active %}style="top: 38px;"{% endif %}>
                     <i class="bi bi-tag-fill"></i> {{ listing.get_category_display|default:listing.category|default:"Ümumi" }}
                 </span>
 

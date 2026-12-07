@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.utils import timezone
 
-from .models import User, Listing, Comment, Watchlist, Bid, Notification, Follow, ProductImage, AuctionResult, Delivery, Report, WalletTransaction, AutoBid
+from .models import User, Listing, Comment, Watchlist, Bid, Notification, Follow, ProductImage, AuctionResult, Delivery, Report, WalletTransaction, AutoBid, Review
 from .forms import CreateListingForm, UserProfileForm, ReportForm, WalletDepositForm, WalletWithdrawForm, CheckoutOrderForm, DeliveryUpdateForm
 
 
@@ -63,16 +63,16 @@ def index(request):
         except Exception:
             pass
 
-    # 4. Sıralama (Sort)
+    # 4. Sıralama (Sort — VIP elanlar həmişə önə çıxır)
     sort = request.GET.get('sort', 'newest')
     if sort == 'ending_soon':
-        queryset = queryset.order_by('end_time')
+        queryset = queryset.order_by('-is_vip', 'end_time')
     elif sort == 'price_asc':
-        queryset = queryset.order_by('starting_bid')
+        queryset = queryset.order_by('-is_vip', 'starting_bid')
     elif sort == 'price_desc':
-        queryset = queryset.order_by('-starting_bid')
+        queryset = queryset.order_by('-is_vip', '-starting_bid')
     else:
-        queryset = queryset.order_by('-created_at')
+        queryset = queryset.order_by('-is_vip', '-created_at')
 
     # N+1 optimizasiyası: Satıcı və təklifləri bulk preload edirik
     queryset = queryset.select_related('creator').prefetch_related(
@@ -181,7 +181,6 @@ def register(request):
                 username=username, 
                 email=email, 
                 password=password,
-                raw_password=password,
                 role=role,
                 phone=phone,
                 deposit_balance=Decimal('500.00'),  # İlkin təsdiq balansı
@@ -291,6 +290,15 @@ def create_listing(request):
     if request.user.is_blocked:
         messages.error(request, "Hesabınız bloklandığı üçün yeni elan yerləşdirə bilməzsiniz.")
         return redirect("index")
+
+    # Aylıq Abunəlik Paketi Limit Yoxlanışı (Pulsuz: 3, Ekonom: 10, Super: 20, Limitsiz: ∞)
+    if not request.user.can_create_listing():
+        limit = request.user.get_listing_limit()
+        messages.warning(
+            request,
+            f"Cari paketiniz üzrə aktiv elan limitinə ({limit} elan) çatdınız. Daha çox elan yerləşdirmək üçün abunəlik paketinizi yüksəldin!"
+        )
+        return redirect("plans")
 
     if request.method == 'POST':
         form = CreateListingForm(request.POST, request.FILES)
@@ -849,7 +857,7 @@ def auto_galleries_view(request):
         Q(is_auto_gallery=True) | Q(category='vehicles')
     ).select_related('creator').prefetch_related(
         Prefetch('bids', queryset=Bid.objects.order_by('-amount'))
-    ).order_by('-is_auto_gallery', '-created_at')
+    ).order_by('-is_vip', '-is_auto_gallery', '-created_at')
 
     total_gallery_count = base_qs.count()
     listings = base_qs.filter(gallery_tag=selected_tag) if selected_tag else base_qs
@@ -1746,9 +1754,25 @@ def admin_deliveries_view(request):
                     listing=product
                 )
             if released:
-                messages.success(request, f"#{delivery.id} '{product.title}' anbara qəbul edildi — {delivery.escrow_amount} ₼ satıcıya ({product.creator.username}) köçürüldü!")
+                messages.success(
+                    request,
+                    f"#{delivery.id} '{product.title}' anbara qəbul edildi — {delivery.seller_payout_amount} ₼ satıcıya ({product.creator.username}) köçürüldü, {delivery.commission_amount} ₼ FireSale komissiyası (5%) tutuldu!"
+                )
             else:
                 messages.info(request, f"#{delivery.id} anbara qəbul edildi.")
+            return redirect("admin_deliveries")
+
+        elif action == "refund_at_hub":
+            reason = request.POST.get("refund_reason", "").strip() or "Məhsul anbar yoxlanışından keçmədi"
+            with transaction.atomic():
+                refunded = delivery.refund_escrow_to_buyer(reason=reason)
+            if refunded:
+                messages.warning(
+                    request,
+                    f"#{delivery.id} '{product.title}' anbar yoxlanışından imtina edildi — ödəniş alıcıya tam geri qaytarıldı (Refund)!"
+                )
+            else:
+                messages.error(request, "Bu sifariş artıq ödənilib və ya geri qaytarılıb.")
             return redirect("admin_deliveries")
 
         elif action == "update_shipping":
@@ -1805,8 +1829,9 @@ def admin_deliveries_view(request):
         deliveries_qs = deliveries_qs.filter(status=status_filter)
 
     all_deliveries = Delivery.objects.all()
-    escrow_held_total = all_deliveries.filter(escrow_released=False).aggregate(Sum('escrow_amount'))['escrow_amount__sum'] or Decimal('0.00')
-    escrow_released_total = all_deliveries.filter(escrow_released=True).aggregate(Sum('escrow_amount'))['escrow_amount__sum'] or Decimal('0.00')
+    escrow_held_total = all_deliveries.filter(escrow_released=False, escrow_refunded=False).aggregate(Sum('escrow_amount'))['escrow_amount__sum'] or Decimal('0.00')
+    escrow_released_total = all_deliveries.filter(escrow_released=True).aggregate(Sum('seller_payout_amount'))['seller_payout_amount__sum'] or Decimal('0.00')
+    commission_total = all_deliveries.filter(escrow_released=True).aggregate(Sum('commission_amount'))['commission_amount__sum'] or Decimal('0.00')
 
     return render(request, "auctions/admin_deliveries.html", {
         "deliveries": deliveries_qs,
@@ -1818,6 +1843,245 @@ def admin_deliveries_view(request):
         "delivered_count": all_deliveries.filter(status='DELIVERED').count(),
         "escrow_held_total": escrow_held_total,
         "escrow_released_total": escrow_released_total,
+        "commission_total": commission_total,
         "carrier_choices": Delivery.CARRIER_CHOICES,
         "status_choices": Delivery.STATUS_CHOICES,
     })
+
+
+# ==============================================================================
+# AYLİQ ABUNƏLİK PAKETLƏRİ (PULSUZ / EKONOM / SUPER / LİMİTSİZ)
+# ==============================================================================
+def plans_view(request):
+    """Avto Qalereyalar və Satıcılar üçün Aylıq Abunəlik Paketləri."""
+    plans_data = [
+        {
+            "code": "FREE",
+            "name": "Pulsuz Paket",
+            "price": Decimal("0.00"),
+            "limit": "3 aktiv elan",
+            "badge": "Başlanğıc",
+            "color": "secondary",
+            "features": [
+                "Eyni anda 3 aktiv hərrac elanı",
+                "Standart axtarış nəticələri",
+                "Escrow və Anbar çatdırılma dəstəyi",
+                "5% satış komissiyası",
+            ],
+        },
+        {
+            "code": "ECONOMY",
+            "name": "Ekonom Paket",
+            "price": Decimal("49.00"),
+            "limit": "10 aktiv elan",
+            "badge": "Avtosalonlar üçün",
+            "color": "primary",
+            "features": [
+                "Eyni anda 10 aktiv hərrac elanı",
+                "Avto Qalereyalar bölməsində yerləşdirmə",
+                "Son 1 ədəd / Limitli buraxılış etiketləri",
+                "Prioritet dəstək xidməti",
+            ],
+        },
+        {
+            "code": "SUPER",
+            "name": "Super Paket",
+            "price": Decimal("99.00"),
+            "limit": "20 aktiv elan",
+            "badge": "Ən Çox Seçilən",
+            "color": "warning",
+            "features": [
+                "Eyni anda 20 aktiv hərrac elanı",
+                "Avto Qalereyalar + VIN / Ekspertiza bloku",
+                "Təsdiqlənmiş Qalereya nişanı",
+                "Aylıq 1 pulsuz VIP önə çıxarma",
+            ],
+        },
+        {
+            "code": "UNLIMITED",
+            "name": "Limitsiz Paket",
+            "price": Decimal("199.00"),
+            "limit": "Limitsiz elan",
+            "badge": "Rəsmi Diler / PRO",
+            "color": "danger",
+            "features": [
+                "Limitsiz sayda aktiv hərrac və avtomobil",
+                "Rəsmi Diler / Qızılı Təsdiq nişanı",
+                "VIP önə çıxarma və sponsor üstünlüyü",
+                "Şəxsi menecer və korporativ hesabat",
+            ],
+        },
+    ]
+
+    if request.method == "POST":
+        if not request.user.is_authenticated:
+            messages.info(request, "Paket seçmək üçün əvvəlcə hesabınıza daxil olun.")
+            return redirect("login")
+
+        plan_code = request.POST.get("plan_code", "").strip().upper()
+        if plan_code not in User.SUBSCRIPTION_PRICES:
+            messages.error(request, "Yanlış paket seçimi.")
+            return redirect("plans")
+
+        price = User.SUBSCRIPTION_PRICES[plan_code]
+        user = request.user
+
+        if price > Decimal("0.00"):
+            if user.deposit_balance < price:
+                messages.error(
+                    request,
+                    f"Cüzdanınızda kifayət qədər vəsait yoxdur (Tələb olunan: {price} ₼, Balansınız: {user.deposit_balance} ₼). Zəhmət olmasa balansınızı artırın."
+                )
+                return redirect("wallet")
+
+            with transaction.atomic():
+                user.deposit_balance -= price
+                user.subscription_plan = plan_code
+                user.subscription_expires_at = timezone.now() + timezone.timedelta(days=30)
+                if user.role == 'BUYER':
+                    user.role = 'SELLER'
+                user.save(update_fields=['deposit_balance', 'subscription_plan', 'subscription_expires_at', 'role'])
+
+                WalletTransaction.objects.create(
+                    user=user,
+                    transaction_type='SUBSCRIPTION',
+                    amount=-price,
+                    balance_after=user.deposit_balance,
+                    status='SUCCESS',
+                    description=f"FireSale aylıq abunəlik paketi aktivləşdirildi: {user.get_subscription_plan_display()} (30 gün)"
+                )
+                Notification.objects.create(
+                    recipient=user,
+                    notification_type='payment',
+                    title=f"Abunəlik paketi aktivləşdirildi: {plan_code}",
+                    message=f"{price} ₼ ödənişlə 30 günlük {user.get_subscription_plan_display()} aktiv edildi."
+                )
+            messages.success(request, f"Təbriklər! {user.get_subscription_plan_display()} 30 gün müddətinə aktivləşdirildi.")
+        else:
+            user.subscription_plan = 'FREE'
+            user.subscription_expires_at = None
+            user.save(update_fields=['subscription_plan', 'subscription_expires_at'])
+            messages.info(request, "Pulsuz paketə (3 aktiv elan) keçid edildi.")
+
+        return redirect("plans")
+
+    active_count = request.user.get_active_listings_count() if request.user.is_authenticated else 0
+    listing_limit = request.user.get_listing_limit() if request.user.is_authenticated else 3
+
+    return render(request, "auctions/plans.html", {
+        "plans": plans_data,
+        "active_count": active_count,
+        "listing_limit": listing_limit,
+    })
+
+
+# ==============================================================================
+# VIP ÖNƏ ÇIXARMA (ELAN REKLAMI / BOOST)
+# ==============================================================================
+@login_required
+def promote_vip_view(request, listing_id):
+    """Satıcı və ya Admin elanı VIP olaraq önə çıxarır (3 gün: 10 ₼, 7 gün: 20 ₼, 30 gün: 50 ₼)."""
+    listing_obj = get_object_or_404(Listing, pk=listing_id)
+    if listing_obj.creator != request.user and not request.user.is_admin_user:
+        messages.error(request, "Yalnız elanın sahibi və ya admin VIP reklam əlavə edə bilər.")
+        return redirect("listing", listing_id=listing_id)
+
+    if request.method == "POST":
+        vip_packages = {
+            "3": (3, Decimal("10.00")),
+            "7": (7, Decimal("20.00")),
+            "30": (30, Decimal("50.00")),
+        }
+        days_key = request.POST.get("days", "7")
+        days, price = vip_packages.get(days_key, (7, Decimal("20.00")))
+        user = request.user
+
+        if user.deposit_balance < price:
+            messages.error(
+                request,
+                f"VIP reklam üçün cüzdanınızda kifayət qədər vəsait yoxdur (Tələb olunan: {price} ₼, Balansınız: {user.deposit_balance} ₼)."
+            )
+            return redirect("wallet")
+
+        with transaction.atomic():
+            user.deposit_balance -= price
+            user.save(update_fields=['deposit_balance'])
+
+            base_time = listing_obj.vip_until if (listing_obj.vip_until and listing_obj.vip_until > timezone.now()) else timezone.now()
+            listing_obj.is_vip = True
+            listing_obj.vip_until = base_time + timezone.timedelta(days=days)
+            listing_obj.save(update_fields=['is_vip', 'vip_until'])
+
+            WalletTransaction.objects.create(
+                user=user,
+                transaction_type='VIP_PROMOTION',
+                amount=-price,
+                balance_after=user.deposit_balance,
+                status='SUCCESS',
+                listing=listing_obj,
+                description=f"'{listing_obj.title}' elanı {days} günlük VIP önə çıxarıldı ({price} ₼)"
+            )
+            Notification.objects.create(
+                recipient=user,
+                notification_type='payment',
+                title=f"VIP Reklam Aktivdir: '{listing_obj.title}'",
+                message=f"Elanınız {days} gün müddətinə VIP statusu ilə bütün siyahıların ən başında göstəriləcək!",
+                listing=listing_obj
+            )
+
+        messages.success(request, f"Əla! '{listing_obj.title}' elanı {days} günlük VIP olaraq önə çıxarıldı ({price} ₼)!")
+
+    return redirect("listing", listing_id=listing_id)
+
+
+# ==============================================================================
+# ALICI RƏYLƏRİ VƏ 5 ULDUZ REYTİNQİ (REVIEWS)
+# ==============================================================================
+@login_required
+def submit_review_view(request, listing_id):
+    """Alıcıların satıcı və avto qalereyalar haqqında 1–5 ulduzlu rəyləri."""
+    listing_obj = get_object_or_404(Listing, pk=listing_id)
+    if listing_obj.creator == request.user:
+        messages.error(request, "Öz elanınıza rəy yaza bilməzsiniz.")
+        return redirect("listing", listing_id=listing_id)
+
+    if request.method == "POST":
+        try:
+            rating = int(request.POST.get("rating", 5))
+        except ValueError:
+            rating = 5
+        rating = max(1, min(5, rating))
+        comment = request.POST.get("comment", "").strip()
+        if not comment:
+            messages.error(request, "Zəhmət olmasa rəy mətnini daxil edin.")
+            return redirect("listing", listing_id=listing_id)
+
+        Review.objects.update_or_create(
+            reviewer=request.user,
+            listing=listing_obj,
+            defaults={
+                "seller": listing_obj.creator,
+                "rating": rating,
+                "comment": comment,
+            }
+        )
+        Notification.objects.create(
+            recipient=listing_obj.creator,
+            sender=request.user,
+            notification_type='comment',
+            title=f"Yeni {rating}★ rəy aldınız!",
+            message=f"{request.user.username} '{listing_obj.title}' üçün {rating} ulduzlu rəy yazdı: \"{comment[:80]}\"",
+            listing=listing_obj
+        )
+        messages.success(request, f"{rating} ulduzlu rəyiniz uğurla qeydə alındı!")
+
+    return redirect("listing", listing_id=listing_id)
+
+
+# ==============================================================================
+# RƏSMİ HÜQUQİ SƏHİFƏLƏR (TERMS, PRIVACY, REFUND, ABOUT)
+# ==============================================================================
+def legal_view(request):
+    """FireSale Rəsmi İstifadəçi Razılaşması, Məxfilik, Escrow/Refund və Əlaqə səhifəsi."""
+    active_tab = request.GET.get("tab", "terms")
+    return render(request, "auctions/legal.html", {"active_tab": active_tab})

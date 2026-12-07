@@ -96,7 +96,7 @@
     <div class="row g-4">
         {% for item in listings %}
         <div class="col-md-6 col-lg-4">
-            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden bg-white">
+            <div class="card shadow-sm rounded-4 h-100 overflow-hidden bg-white {% if item.is_vip_active %}border border-2 border-warning{% else %}border-0{% endif %}">
                 <div class="position-relative" style="height: 220px; background: #0f172a;">
                     {% if item.display_image %}
                         <img src="{{ item.display_image }}" class="w-100 h-100 object-fit-cover" alt="{{ item.title }}">
@@ -108,6 +108,11 @@
 
                     <!-- Gallery Special Badge -->
                     <div class="position-absolute top-0 start-0 p-2 d-flex flex-column gap-1">
+                        {% if item.is_vip_active %}
+                            <span class="badge bg-warning text-dark rounded-pill px-3 py-1 shadow-sm fw-bold">
+                                <i class="bi bi-star-fill me-1"></i> VIP ÖNƏ ÇIXARILIB
+                            </span>
+                        {% endif %}
                         {% if item.gallery_tag == 'LAST_UNIT' %}
                             <span class="badge bg-danger rounded-pill px-3 py-1 shadow-sm">
                                 <i class="bi bi-fire me-1"></i> Əldə qalan son 1 ədəd
@@ -149,9 +154,10 @@
                         {{ item.description }}
                     </p>
 
-                    {% if item.vehicle_mileage %}
+                    {% if item.vehicle_mileage or item.vin_code %}
                     <div class="small text-secondary mb-2">
-                        <i class="bi bi-speedometer2 me-1 text-warning"></i> Yürüş: <strong>{{ item.vehicle_mileage }}</strong>
+                        {% if item.vehicle_mileage %}<i class="bi bi-speedometer2 me-1 text-warning"></i> Yürüş: <strong>{{ item.vehicle_mileage }}</strong>{% endif %}
+                        {% if item.vin_code %}<span class="ms-2 badge bg-light text-dark border">VIN: {{ item.vin_code }}</span>{% endif %}
                     </div>
                     {% endif %}
 

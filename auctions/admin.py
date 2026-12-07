@@ -1,14 +1,14 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, Listing, ProductImage, Bid, AuctionResult, Delivery, Notification, Comment, Watchlist, Follow, Report
+from .models import User, Listing, ProductImage, Bid, AuctionResult, Delivery, Notification, Comment, Watchlist, Follow, Report, Review
 
 
 class UserAdmin(BaseUserAdmin):
-    list_display = ('username', 'email', 'raw_password', 'role', 'status', 'deposit_balance', 'reputation_score', 'phone', 'is_staff')
-    list_filter = ('role', 'status', 'is_staff', 'is_superuser')
-    search_fields = ('username', 'email', 'phone', 'raw_password')
+    list_display = ('username', 'email', 'role', 'subscription_plan', 'status', 'deposit_balance', 'reputation_score', 'phone', 'is_staff')
+    list_filter = ('role', 'subscription_plan', 'status', 'is_staff', 'is_superuser')
+    search_fields = ('username', 'email', 'phone')
     fieldsets = BaseUserAdmin.fieldsets + (
-        ('Capstone Məlumatları', {'fields': ('phone', 'role', 'status', 'raw_password', 'deposit_balance', 'reputation_score')}),
+        ('FireSale Məlumatları', {'fields': ('phone', 'role', 'subscription_plan', 'subscription_expires_at', 'status', 'deposit_balance', 'reputation_score')}),
     )
 
 
@@ -72,3 +72,4 @@ admin.site.register(Comment)
 admin.site.register(Watchlist)
 admin.site.register(Follow)
 admin.site.register(Report, ReportAdmin)
+admin.site.register(Review)

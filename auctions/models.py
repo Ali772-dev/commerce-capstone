@@ -36,6 +36,55 @@ class User(AbstractUser):
     terms_accepted = models.BooleanField(default=False, verbose_name="Müqavilə və qaydaları qəbul edib")
     terms_accepted_at = models.DateTimeField(null=True, blank=True, verbose_name="Müqavilənin təsdiqlənmə vaxtı")
 
+    # Avto Qalereya / Satıcı Aylıq Abunəlik Paketləri
+    SUBSCRIPTION_CHOICES = [
+        ('FREE', 'Pulsuz Paket (3 aktiv elan · 0 ₼/ay)'),
+        ('ECONOMY', 'Ekonom Paket (10 aktiv elan · 49 ₼/ay)'),
+        ('SUPER', 'Super Paket (20 aktiv elan · 99 ₼/ay)'),
+        ('UNLIMITED', 'Limitsiz Paket (Limitsiz elan · 199 ₼/ay)'),
+    ]
+    SUBSCRIPTION_LIMITS = {
+        'FREE': 3,
+        'ECONOMY': 10,
+        'SUPER': 20,
+        'UNLIMITED': None,
+    }
+    SUBSCRIPTION_PRICES = {
+        'FREE': Decimal('0.00'),
+        'ECONOMY': Decimal('49.00'),
+        'SUPER': Decimal('99.00'),
+        'UNLIMITED': Decimal('199.00'),
+    }
+    subscription_plan = models.CharField(
+        max_length=20, choices=SUBSCRIPTION_CHOICES, default='FREE', verbose_name="Aylıq Abunəlik Paketi"
+    )
+    subscription_expires_at = models.DateTimeField(null=True, blank=True, verbose_name="Abunəliyin bitmə tarixi")
+
+    @property
+    def active_subscription_plan(self):
+        if self.subscription_plan != 'FREE' and self.subscription_expires_at and self.subscription_expires_at < timezone.now():
+            return 'FREE'
+        return self.subscription_plan
+
+    def get_listing_limit(self):
+        if self.is_admin_user:
+            return None
+        return self.SUBSCRIPTION_LIMITS.get(self.active_subscription_plan, 3)
+
+    def get_active_listings_count(self):
+        return self.listings.filter(is_active=True).count()
+
+    def can_create_listing(self):
+        limit = self.get_listing_limit()
+        if limit is None:
+            return True
+        return self.get_active_listings_count() < limit
+
+    @property
+    def average_rating(self):
+        agg = self.received_reviews.aggregate(avg=models.Avg('rating'))['avg']
+        return round(float(agg), 1) if agg else None
+
     @property
     def is_identity_verified(self):
         return bool(self.fin_code and self.address)
@@ -184,6 +233,20 @@ class Listing(models.Model):
     gallery_tag = models.CharField(max_length=32, choices=GALLERY_TAG_CHOICES, blank=True, default='', verbose_name="Qalereya Etiketi")
     vehicle_year = models.PositiveIntegerField(blank=True, null=True, verbose_name="Buraxılış ili")
     vehicle_mileage = models.CharField(max_length=64, blank=True, null=True, verbose_name="Yürüş (km)")
+    vin_code = models.CharField(max_length=32, blank=True, null=True, verbose_name="VIN kod (Avtomobil yoxlanışı)")
+    inspection_report = models.TextField(blank=True, null=True, verbose_name="Texniki ekspertiza qeydi")
+
+    # VIP / Önə Çıxarma (Reklam)
+    is_vip = models.BooleanField(default=False, verbose_name="VIP Elan (Önə çıxarılıb)")
+    vip_until = models.DateTimeField(null=True, blank=True, verbose_name="VIP bitmə tarixi")
+
+    @property
+    def is_vip_active(self):
+        if not self.is_vip:
+            return False
+        if self.vip_until and self.vip_until < timezone.now():
+            return False
+        return True
 
     def __str__(self):
         return f"{self.title} ({self.starting_bid} ₼)"
@@ -415,6 +478,7 @@ class Delivery(models.Model):
         ('SHIPPED_TO_BUYER', 'Kuryer / Karqoya təhvil verildi'),
         ('IN_TRANSIT', 'Alıcıya yoldadır'),
         ('DELIVERED', 'Alıcıya çatdırıldı'),
+        ('REFUNDED', 'Yoxlanışdan keçmədi · Alıcıya geri qaytarıldı'),
     ]
 
     CARRIER_CHOICES = [
@@ -439,12 +503,23 @@ class Delivery(models.Model):
         max_length=32, choices=STATUS_CHOICES, default='AWAITING_SELLER_DROPOFF', verbose_name="Çatdırılma statusu"
     )
 
-    # Escrow (Pul platformada saxlanılır, məhsul anbara çatanda satıcıya köçürülür)
+    # Escrow (Pul platformada saxlanılır, məhsul anbara çatanda 5% komissiya tutulub satıcıya köçürülür)
     escrow_amount = models.DecimalField(
-        max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Escrow-da saxlanılan satıcı məbləği (AZN)"
+        max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Escrow-da saxlanılan ümumi məhsul məbləği (AZN)"
+    )
+    commission_rate = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal('5.00'), verbose_name="Platforma komissiyası (%)"
+    )
+    commission_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Tutulan komissiya (AZN)"
+    )
+    seller_payout_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Satıcıya köçürülən xalis məbləğ (AZN)"
     )
     escrow_released = models.BooleanField(default=False, verbose_name="Satıcıya ödəniş köçürülüb")
     escrow_released_at = models.DateTimeField(null=True, blank=True, verbose_name="Satıcıya ödəniş tarixi")
+    escrow_refunded = models.BooleanField(default=False, verbose_name="Alıcıya geri qaytarılıb (Refund)")
+    escrow_refunded_at = models.DateTimeField(null=True, blank=True, verbose_name="Geri qaytarılma tarixi")
 
     # Kuryer / Karqo məlumatları (Platforma tərəfindən təyin edilir)
     carrier = models.CharField(max_length=32, choices=CARRIER_CHOICES, blank=True, null=True, verbose_name="Kuryer / Karqo şirkəti")
@@ -487,38 +562,95 @@ class Delivery(models.Model):
             return 0
 
     def release_escrow_to_seller(self):
-        """Məhsul anbarımıza çatdıqda Escrow-da saxlanılan məbləği satıcının cüzdanına köçürür."""
-        if self.escrow_released or self.escrow_amount <= 0:
+        """Məhsul anbarımıza çatdıqda 5% FireSale komissiyasını tutub qalan məbləği satıcının cüzdanına köçürür."""
+        if self.escrow_released or self.escrow_refunded or self.escrow_amount <= 0:
             return False
 
         listing = self.auction_result.listing
         seller = listing.creator
-        amount = self.escrow_amount
+        gross = self.escrow_amount
+        rate = self.commission_rate if self.commission_rate is not None else Decimal('5.00')
+        commission = (gross * rate / Decimal('100.00')).quantize(Decimal('0.01'))
+        net_payout = gross - commission
 
-        seller.deposit_balance += amount
+        seller.deposit_balance += net_payout
         seller.save(update_fields=['deposit_balance'])
 
         WalletTransaction.objects.create(
             user=seller,
             transaction_type='AUCTION_EARNINGS',
-            amount=amount,
+            amount=net_payout,
             balance_after=seller.deposit_balance,
             status='SUCCESS',
             listing=listing,
-            description=f"'{listing.title}' məhsulu AuctionHub anbarına çatdığı üçün satış gəliri cüzdana köçürüldü (Escrow açıldı)"
+            description=f"'{listing.title}' anbara çatdı — satış gəliri: {net_payout} ₼ (Ümumi: {gross} ₼, FireSale komissiyası {rate}%: -{commission} ₼)"
         )
 
+        self.commission_amount = commission
+        self.seller_payout_amount = net_payout
         self.escrow_released = True
         self.escrow_released_at = timezone.now()
         if not self.received_at_hub_at:
             self.received_at_hub_at = timezone.now()
-        self.save(update_fields=['escrow_released', 'escrow_released_at', 'received_at_hub_at'])
+        self.save(update_fields=[
+            'commission_amount', 'seller_payout_amount',
+            'escrow_released', 'escrow_released_at', 'received_at_hub_at'
+        ])
 
         Notification.objects.create(
             recipient=seller,
             notification_type='payment',
-            title=f"Ödəniş cüzdanınıza köçürüldü: {amount} ₼",
-            message=f"'{listing.title}' məhsulu AuctionHub anbarımıza çatdı və yoxlanıldı. Satış məbləği ({amount} ₼) cüzdanınıza köçürüldü.",
+            title=f"Ödəniş cüzdanınıza köçürüldü: {net_payout} ₼",
+            message=f"'{listing.title}' məhsulu FireSale anbarına çatdı və təsdiqləndi. {rate}% komissiya ({commission} ₼) çıxıldıqdan sonra {net_payout} ₼ cüzdanınıza köçürüldü.",
+            listing=listing
+        )
+        return True
+
+    def refund_escrow_to_buyer(self, reason="Məhsul anbar yoxlanışından keçmədi"):
+        """Anbar yoxlanışında problem aşkarlanarsa, ödənişi tam şəkildə alıcıya geri qaytarır."""
+        if self.escrow_released or self.escrow_refunded or self.escrow_amount <= 0:
+            return False
+
+        listing = self.auction_result.listing
+        buyer = listing.winner
+        seller = listing.creator
+        refund_total = self.escrow_amount + self.delivery_fee
+
+        if buyer:
+            buyer.deposit_balance += refund_total
+            buyer.save(update_fields=['deposit_balance'])
+
+            WalletTransaction.objects.create(
+                user=buyer,
+                transaction_type='REFUND',
+                amount=refund_total,
+                balance_after=buyer.deposit_balance,
+                status='SUCCESS',
+                listing=listing,
+                description=f"'{listing.title}' sifarişi ləğv edildi (Anbar imtinası: {reason}) — {refund_total} ₼ geri qaytarıldı"
+            )
+            Notification.objects.create(
+                recipient=buyer,
+                notification_type='payment',
+                title=f"Ödənişiniz geri qaytarıldı: +{refund_total} ₼",
+                message=f"'{listing.title}' məhsulu anbar yoxlanışından keçmədiyi üçün ({reason}) ödədiyiniz {refund_total} ₼ tam şəkildə cüzdanınıza qaytarıldı.",
+                listing=listing
+            )
+
+        self.status = 'REFUNDED'
+        self.escrow_refunded = True
+        self.escrow_refunded_at = timezone.now()
+        self.hub_notes = f"İMTİNA / REFUND: {reason}"
+        self.save(update_fields=['status', 'escrow_refunded', 'escrow_refunded_at', 'hub_notes', 'updated_at'])
+
+        self.auction_result.payment_status = 'CANCELLED'
+        self.auction_result.save(update_fields=['payment_status'])
+
+        Notification.objects.create(
+            recipient=seller,
+            notification_type='delivery',
+            title=f"Anbar yoxlanışından imtina: '{listing.title}'",
+            message=f"Məhsul anbar yoxlanışından keçmədi ({reason}). Escrow məbləği alıcıya geri qaytarıldı.",
             listing=listing
         )
         return True
@@ -531,6 +663,8 @@ class WalletTransaction(models.Model):
         ('WITHDRAW', 'Balansdan Çıxarış'),
         ('AUCTION_PAYMENT', 'Hərrac Ödənişi'),
         ('AUCTION_EARNINGS', 'Satış Gəliri'),
+        ('SUBSCRIPTION', 'Aylıq Abunəlik Paketi'),
+        ('VIP_PROMOTION', 'VIP Önə Çıxarma (Reklam)'),
         ('PENALTY', 'Cərimə / Etibarsızlıq Tutulması'),
         ('REFUND', 'Geri Qaytarılma'),
     ]
@@ -635,3 +769,22 @@ class Report(models.Model):
 
     def __str__(self):
         return f"[{self.get_status_display()}] {self.title} ({self.get_report_type_display()})"
+
+
+class Review(models.Model):
+    """Alıcıların satıcı və avto qalereyalar haqqında 1–5 ulduzlu rəyləri."""
+    reviewer = models.ForeignKey(User, on_delete=models.CASCADE, related_name='given_reviews', verbose_name="Rəy yazan")
+    seller = models.ForeignKey(User, on_delete=models.CASCADE, related_name='received_reviews', verbose_name="Satıcı / Qalereya")
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name='reviews', verbose_name="Əlaqəli elan")
+    rating = models.PositiveSmallIntegerField(default=5, verbose_name="Ulduz (1-5)")
+    comment = models.TextField(verbose_name="Rəy mətni")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Tarix")
+
+    class Meta:
+        unique_together = ('reviewer', 'listing')
+        ordering = ['-created_at']
+        verbose_name = "İstifadəçi Rəyi"
+        verbose_name_plural = "İstifadəçi Rəyləri"
+
+    def __str__(self):
+        return f"{self.reviewer.username} -> {self.seller.username} ({self.rating}★)"

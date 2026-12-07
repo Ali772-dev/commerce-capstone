@@ -23,6 +23,8 @@ class CreateListingForm(forms.ModelForm):
             'gallery_tag',
             'vehicle_year',
             'vehicle_mileage',
+            'vin_code',
+            'inspection_report',
         ]
         widgets = {
             'title': forms.TextInput(attrs={
@@ -95,6 +97,15 @@ class CreateListingForm(forms.ModelForm):
                 'placeholder': 'Məs: 0 km (Yeni) və ya 12,000 km',
                 'class': 'form-control'
             }),
+            'vin_code': forms.TextInput(attrs={
+                'placeholder': 'Məs: WBA53BJ09PWX12345',
+                'class': 'form-control text-uppercase'
+            }),
+            'inspection_report': forms.Textarea(attrs={
+                'placeholder': 'Mühərrik, boya, yürüş və texniki yoxlanış qeydləri...',
+                'class': 'form-control',
+                'rows': 2
+            }),
         }
         labels = {
             'title': 'Məhsulun Başlığı',
@@ -112,6 +123,8 @@ class CreateListingForm(forms.ModelForm):
             'gallery_tag': 'Qalereya Xüsusi Etiketi (Son 1 ədəd / Limitli)',
             'vehicle_year': 'Avtomobilin Buraxılış İli',
             'vehicle_mileage': 'Yürüş (km)',
+            'vin_code': 'VIN Kod (Avtomobil yoxlanışı)',
+            'inspection_report': 'Texniki Ekspertiza Qeydi',
         }
 
     def clean_starting_bid(self):

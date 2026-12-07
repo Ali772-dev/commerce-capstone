@@ -36,20 +36,20 @@
             </div>
             <div class="col-6 col-md-3">
                 <div class="p-3 rounded-4 bg-success bg-opacity-10 border border-success-subtle">
-                    <div class="small text-muted">Satıcılara Köçürülən</div>
+                    <div class="small text-muted">Satıcılara Köçürülən (95%)</div>
                     <div class="fs-5 fw-bold text-success">{{ escrow_released_total }} ₼</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="p-3 rounded-4 bg-primary bg-opacity-10 border border-primary-subtle">
-                    <div class="small text-muted">Anbara Gözlənilən</div>
-                    <div class="fs-5 fw-bold text-primary">{{ awaiting_hub_count }} sifariş</div>
+                <div class="p-3 rounded-4 bg-danger bg-opacity-10 border border-danger-subtle">
+                    <div class="small text-muted">FireSale Komissiya (5%)</div>
+                    <div class="fs-5 fw-bold text-danger">{{ commission_total }} ₼</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="p-3 rounded-4 bg-info bg-opacity-10 border border-info-subtle">
-                    <div class="small text-muted">Anbarda / Yolda</div>
-                    <div class="fs-5 fw-bold text-dark">{{ at_hub_count }} / {{ in_transit_count }}</div>
+                <div class="p-3 rounded-4 bg-primary bg-opacity-10 border border-primary-subtle">
+                    <div class="small text-muted">Anbara Gözlənilən / Yolda</div>
+                    <div class="fs-5 fw-bold text-primary">{{ awaiting_hub_count }} / {{ in_transit_count }}</div>
                 </div>
             </div>
         </div>
@@ -135,12 +135,19 @@
                         </td>
                         <td class="text-end pe-4">
                             <div class="d-flex justify-content-end gap-1 flex-wrap">
-                                {% if not d.escrow_released %}
+                                {% if not d.escrow_released and not d.escrow_refunded %}
                                 <form method="post" action="{% url 'admin_deliveries' %}">
                                     {% csrf_token %}
                                     <input type="hidden" name="delivery_id" value="{{ d.id }}">
-                                    <button type="submit" name="action" value="receive_at_hub" class="btn btn-success btn-sm rounded-pill fw-bold" title="Məhsul anbara çatdı — pulu satıcıya köçür">
-                                        <i class="bi bi-building-check me-1"></i> Anbara Çatdı ({{ d.escrow_amount }} ₼)
+                                    <button type="submit" name="action" value="receive_at_hub" class="btn btn-success btn-sm rounded-pill fw-bold" title="Məhsul anbara çatdı — 5% komissiya tutub satıcıya köçür">
+                                        <i class="bi bi-building-check me-1"></i> Anbara Çatdı (-5% komissiya)
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'admin_deliveries' %}" onsubmit="return confirm('Məhsul yoxlanışdan keçmədiyi üçün pul alıcıya geri qaytarılsın?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="delivery_id" value="{{ d.id }}">
+                                    <button type="submit" name="action" value="refund_at_hub" class="btn btn-outline-danger btn-sm rounded-pill fw-semibold" title="Yoxlanışdan keçmədi — Alıcıya tam geri qaytar">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i> İmtina / Refund
                                     </button>
                                 </form>
                                 {% endif %}

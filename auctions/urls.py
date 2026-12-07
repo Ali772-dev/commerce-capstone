@@ -16,6 +16,10 @@ urlpatterns = [
     path("watchlist/", views.watchlist, name="watchlist"),
     path("categories/", views.categories, name="categories"),
     path("auto-galleries/", views.auto_galleries_view, name="auto_galleries"),
+    path("plans/", views.plans_view, name="plans"),
+    path("legal/", views.legal_view, name="legal"),
+    path("listing/<int:listing_id>/vip/", views.promote_vip_view, name="promote_vip"),
+    path("listing/<int:listing_id>/review/", views.submit_review_view, name="submit_review"),
     
     # Profile & Social
     path("profile/", views.profile_view, name="my_profile"),

@@ -1,0 +1,63 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}Hüquqi Qaydalar, Məxfilik və Geri Qaytarılma | FireSale{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <h1 class="h3 fw-bold text-dark mb-1">
+                    <i class="bi bi-shield-check text-primary me-2"></i>FireSale Rəsmi Qaydalar və Hüquqi Məlumatlar
+                </h1>
+                <p class="text-muted small mb-4">Son yenilənmə: 2026 · FireSale Onlayn Hərrac Platforması (firesale.az)</p>
+
+                <ul class="nav nav-pills gap-2 mb-4" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link {% if active_tab == 'terms' %}active{% endif %} rounded-pill" data-bs-toggle="pill" data-bs-target="#tabTerms" type="button">İstifadəçi Razılaşması</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link {% if active_tab == 'privacy' %}active{% endif %} rounded-pill" data-bs-toggle="pill" data-bs-target="#tabPrivacy" type="button">Məxfilik Siyasəti</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link {% if active_tab == 'refund' %}active{% endif %} rounded-pill" data-bs-toggle="pill" data-bs-target="#tabRefund" type="button">Escrow &amp; Geri Qaytarılma</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link {% if active_tab == 'about' %}active{% endif %} rounded-pill" data-bs-toggle="pill" data-bs-target="#tabAbout" type="button">Haqqımızda &amp; Əlaqə</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content small text-secondary lh-lg">
+                    <div class="tab-pane fade {% if active_tab == 'terms' %}show active{% endif %}" id="tabTerms">
+                        <h5 class="fw-bold text-dark">1. Ümumi Şərtlər və Hərrac Qaydaları</h5>
+                        <p>FireSale platformasında yerləşdirilən bütün hərraclar şəffaf və real-vaxt əsaslıdır. Hər bir təklif hüquqi və maliyyə öhdəliyi yaradır. Satıcı öz elanına təklif verə bilməz, son 2 dəqiqədə verilən təkliflərdə Anti-Sniping sistemi vaxtı avtomatik 2 dəqiqə uzadır.</p>
+                        <h5 class="fw-bold text-dark">2. Komissiya və Abunəlik Paketləri</h5>
+                        <p>Uğurla tamamlanmış və FireSale anbarında yoxlanılmış hər satışdan <strong>5% platforma komissiyası</strong> tutulur. Avto qalereyalar və aktiv satıcılar aylıq paketlərdən (Pulsuz: 3 elan, Ekonom: 10 elan, Super: 20 elan, Limitsiz: limitsiz elan) və VIP önə çıxarma xidmətindən istifadə edə bilərlər.</p>
+                    </div>
+
+                    <div class="tab-pane fade {% if active_tab == 'privacy' %}show active{% endif %}" id="tabPrivacy">
+                        <h5 class="fw-bold text-dark">Məxfilik və Məlumatların Qorunması</h5>
+                        <p>İstifadəçilərin şifrələri PBKDF2-SHA256 alqoritmi ilə şifrələnir və heç bir halda açıq şəkildə saxlanılmır. FİN kod, telefon nömrəsi və çatdırılma ünvanı yalnız sifarişin icrası, kuryer/karqo göndərişi və təhlükəsizlik təsdiqi məqsədilə istifadə olunur.</p>
+                    </div>
+
+                    <div class="tab-pane fade {% if active_tab == 'refund' %}show active{% endif %}" id="tabRefund">
+                        <h5 class="fw-bold text-dark">FireSale Anbar Təminatı (Escrow) və Geri Qaytarılma (Refund)</h5>
+                        <p>Alıcının ödədiyi məbləğ birbaşa satıcıya getmir — <strong>FireSale Escrow</strong> hesabında qorunur. Satıcı məhsulu anbarımıza təhvil verir. Məhsul elan təsvirinə uyğundursa, 5% komissiya tutulmaqla ödəniş satıcıya köçürülür və məhsul kuryer/karqo ilə alıcıya göndərilir.</p>
+                        <p>Əgər məhsul anbar yoxlanışından keçməzsə (saxta, zədəli və ya təsvirə uyğun deyilsə), sifariş ləğv edilir və alıcının ödədiyi məbləğ (çatdırılma haqqı daxil) <strong>100% geri qaytarılır</strong>.</p>
+                    </div>
+
+                    <div class="tab-pane fade {% if active_tab == 'about' %}show active{% endif %}" id="tabAbout">
+                        <h5 class="fw-bold text-dark">FireSale Haqqında</h5>
+                        <p><strong>FireSale</strong> — Azərbaycanda fərdi satıcılar və rəsmi avto qalereyalar üçün hazırlanmış təhlükəsiz, Escrow təminatlı onlayn hərrac platformasıdır.</p>
+                        <ul class="list-unstyled">
+                            <li><i class="bi bi-globe me-2 text-primary"></i> Veb-sayt: <strong>firesale.az</strong></li>
+                            <li><i class="bi bi-envelope-fill me-2 text-primary"></i> Dəstək &amp; Reklam: <strong>info@firesale.az</strong> / <strong>ads@firesale.az</strong></li>
+                            <li><i class="bi bi-geo-alt-fill me-2 text-danger"></i> Anbar və Baş Ofis: <strong>Bakı şəhəri, Azərbaycan</strong></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
