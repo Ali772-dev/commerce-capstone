@@ -26,6 +26,8 @@ urlpatterns = [
     path("checkout/<int:listing_id>/receipt.pdf", views.download_receipt_pdf_view, name="download_receipt_pdf"),
     path("messages/", views.messages_inbox_view, name="messages_inbox"),
     path("messages/<str:username>/", views.messages_thread_view, name="messages_thread"),
+    path("api/chat/conversations/", views.chat_api_conversations, name="chat_api_conversations"),
+    path("api/chat/thread/<str:username>/", views.chat_api_thread, name="chat_api_thread"),
     
     # Profile & Social
     path("profile/", views.profile_view, name="my_profile"),

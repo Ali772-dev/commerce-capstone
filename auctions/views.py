@@ -2404,6 +2404,96 @@ def messages_thread_view(request, username):
     })
 
 
+@login_required
+def chat_api_conversations(request):
+    """Sağ alt üzən Chat (İtemsatış tərzi) üçün söhbətlər siyahısı JSON API."""
+    user = request.user
+    msgs = DirectMessage.objects.filter(Q(sender=user) | Q(recipient=user)).select_related('sender', 'recipient').order_by('-created_at')
+    peers = []
+    seen = set()
+    for m in msgs:
+        other = m.recipient if m.sender_id == user.id else m.sender
+        if other.id not in seen:
+            seen.add(other.id)
+            unread = DirectMessage.objects.filter(sender=other, recipient=user, is_read=False).count()
+            peers.append({
+                "username": other.username,
+                "name": other.get_full_name() or other.username,
+                "avatar": other.avatar.url if other.avatar else "",
+                "initial": other.username[:1].upper(),
+                "last_body": m.body[:60],
+                "last_time": timezone.localtime(m.created_at).strftime("%H:%M"),
+                "unread": unread,
+            })
+
+    # Əgər hələ söhbət yoxdursa, avtosalonlar və aktiv satıcıları təklif et
+    suggested = []
+    if len(peers) < 4:
+        for u in User.objects.exclude(id=user.id).exclude(id__in=seen).filter(role__in=['SELLER', 'ADMIN']).order_by('-reputation_score')[:5]:
+            suggested.append({
+                "username": u.username,
+                "name": u.get_full_name() or u.username,
+                "avatar": u.avatar.url if u.avatar else "",
+                "initial": u.username[:1].upper(),
+                "role": u.get_role_display(),
+            })
+
+    total_unread = DirectMessage.objects.filter(recipient=user, is_read=False).count()
+    return JsonResponse({"peers": peers, "suggested": suggested, "total_unread": total_unread})
+
+
+@login_required
+def chat_api_thread(request, username):
+    """Sağ alt üzən Chat üçün mesajları oxumaq və anında göndərmək JSON API."""
+    user = request.user
+    other = get_object_or_404(User, username=username)
+
+    if request.method == "POST":
+        body = request.POST.get("body", "").strip()
+        if body and other != user:
+            m = DirectMessage.objects.create(sender=user, recipient=other, body=body)
+            Notification.objects.create(
+                recipient=other,
+                sender=user,
+                notification_type='comment',
+                title=f"Yeni mesaj: {user.username}",
+                message=body[:120],
+            )
+            return JsonResponse({
+                "ok": True,
+                "message": {
+                    "id": m.id,
+                    "is_me": True,
+                    "body": m.body,
+                    "time": timezone.localtime(m.created_at).strftime("%H:%M"),
+                }
+            })
+        return JsonResponse({"ok": False}, status=400)
+
+    DirectMessage.objects.filter(sender=other, recipient=user, is_read=False).update(is_read=True)
+    thread = DirectMessage.objects.filter(
+        Q(sender=user, recipient=other) | Q(sender=other, recipient=user)
+    ).order_by('created_at')[:60]
+
+    data = [
+        {
+            "id": m.id,
+            "is_me": m.sender_id == user.id,
+            "body": m.body,
+            "time": timezone.localtime(m.created_at).strftime("%H:%M"),
+        }
+        for m in thread
+    ]
+    return JsonResponse({
+        "peer": {
+            "username": other.username,
+            "name": other.get_full_name() or other.username,
+            "role": other.get_role_display(),
+        },
+        "messages": data,
+    })
+
+
 # ==============================================================================
 # 4. ADMİN ANALİTİKA & MALİYYƏ GƏLİR DASHBOARD-U
 # ==============================================================================

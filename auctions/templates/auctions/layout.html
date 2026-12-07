@@ -467,6 +467,231 @@
         </div>
     </footer>
 
+    <!-- ============================================================ -->
+    <!-- İTEMSATIŞ TƏRZİ SAĞ ALT ÜZƏN MESAJLAR (FLOATING CHAT WIDGET) -->
+    <!-- ============================================================ -->
+    {% if user.is_authenticated %}
+    <div id="fsChatContainer" class="fs-chat-container" data-no-translate>
+        <!-- Floating Chat Popup Box -->
+        <div id="fsChatBox" class="fs-chat-box shadow-lg d-none">
+            <!-- Header -->
+            <div class="fs-chat-header d-flex align-items-center justify-content-between px-3 py-2 text-white">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" id="fsChatBackBtn" class="btn btn-sm text-white p-0 me-1 d-none" title="Söhbətlərə qayıt">
+                        <i class="bi bi-arrow-left fs-5"></i>
+                    </button>
+                    <i class="bi bi-chat-dots-fill" id="fsChatHeaderIcon"></i>
+                    <div>
+                        <div class="fw-bold small" id="fsChatTitle">Mesajlar</div>
+                        <div style="font-size: 0.68rem; opacity: 0.85;" id="fsChatSubtitle">FireSale Canlı Söhbət</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{% url 'messages_inbox' %}" class="text-white-50 text-decoration-none" title="Tam ekran aç" style="font-size: 0.85rem;">
+                        <i class="bi bi-arrows-fullscreen"></i>
+                    </a>
+                    <button type="button" id="fsChatCloseBtn" class="btn btn-sm text-white p-0" title="Bağla">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- View 1: Conversations List -->
+            <div id="fsChatListView" class="fs-chat-body p-2">
+                <div class="text-center text-muted small py-4">Yüklənir...</div>
+            </div>
+
+            <!-- View 2: Active Thread -->
+            <div id="fsChatThreadView" class="d-none flex-column" style="height: 360px;">
+                <div id="fsChatMessages" class="fs-chat-messages p-3 flex-grow-1 overflow-auto"></div>
+                <form id="fsChatSendForm" class="p-2 border-top d-flex gap-2 bg-white">
+                    <input type="text" id="fsChatInput" class="form-control form-control-sm rounded-pill" placeholder="Mesaj yazın..." autocomplete="off" required>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; flex-shrink: 0;">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Floating Bottom-Right Button (FAB) -->
+        <button type="button" id="fsChatFab" class="fs-chat-fab shadow-lg" title="Mesajlar">
+            <i class="bi bi-chat-dots-fill fs-5"></i>
+            <span class="fw-bold small d-none d-sm-inline">Mesajlar</span>
+            <span id="fsChatBadge" class="badge rounded-pill bg-danger {% if unread_messages_count == 0 %}d-none{% endif %}">
+                {{ unread_messages_count }}
+            </span>
+        </button>
+    </div>
+
+    <script>
+        (function () {
+            const fab = document.getElementById('fsChatFab');
+            const box = document.getElementById('fsChatBox');
+            const closeBtn = document.getElementById('fsChatCloseBtn');
+            const backBtn = document.getElementById('fsChatBackBtn');
+            const titleEl = document.getElementById('fsChatTitle');
+            const subEl = document.getElementById('fsChatSubtitle');
+            const listView = document.getElementById('fsChatListView');
+            const threadView = document.getElementById('fsChatThreadView');
+            const messagesEl = document.getElementById('fsChatMessages');
+            const sendForm = document.getElementById('fsChatSendForm');
+            const inputEl = document.getElementById('fsChatInput');
+            const badgeEl = document.getElementById('fsChatBadge');
+            if (!fab || !box) return;
+
+            let activeUsername = null;
+            let pollTimer = null;
+
+            function getCsrf() {
+                const m = document.cookie.match(/csrftoken=([^;]+)/);
+                return m ? decodeURIComponent(m[1]) : '';
+            }
+
+            function esc(str) {
+                const d = document.createElement('div');
+                d.textContent = str || '';
+                return d.innerHTML;
+            }
+
+            async function loadConversations() {
+                try {
+                    const resp = await fetch("{% url 'chat_api_conversations' %}");
+                    if (!resp.ok) return;
+                    const data = await resp.json();
+
+                    if (data.total_unread > 0) {
+                        badgeEl.textContent = data.total_unread;
+                        badgeEl.classList.remove('d-none');
+                    } else {
+                        badgeEl.classList.add('d-none');
+                    }
+
+                    let html = '';
+                    if (data.peers.length > 0) {
+                        html += '<div class="px-2 py-1 text-muted fw-bold text-uppercase" style="font-size:0.68rem;">Son Söhbətlər</div>';
+                        for (const p of data.peers) {
+                            const av = p.avatar
+                                ? `<img src="${esc(p.avatar)}" class="rounded-circle object-fit-cover" style="width:36px;height:36px;">`
+                                : `<div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold" style="width:36px;height:36px;background:linear-gradient(135deg,#ff3b1f,#ff8c00);">${esc(p.initial)}</div>`;
+                            const unreadBadge = p.unread > 0 ? `<span class="badge bg-danger rounded-pill">${p.unread}</span>` : `<span class="text-muted" style="font-size:0.68rem;">${esc(p.last_time)}</span>`;
+                            html += `
+                                <div class="fs-chat-peer d-flex align-items-center gap-2 p-2 rounded-3" data-user="${esc(p.username)}" style="cursor:pointer;">
+                                    ${av}
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold small text-truncate">${esc(p.name)}</span>
+                                            ${unreadBadge}
+                                        </div>
+                                        <div class="text-muted text-truncate" style="font-size:0.74rem;">${esc(p.last_body)}</div>
+                                    </div>
+                                </div>`;
+                        }
+                    }
+
+                    if (data.suggested && data.suggested.length > 0) {
+                        html += '<div class="px-2 pt-2 pb-1 text-muted fw-bold text-uppercase" style="font-size:0.68rem;">Avtosalonlar & Satıcılar</div>';
+                        for (const s of data.suggested) {
+                            html += `
+                                <div class="fs-chat-peer d-flex align-items-center gap-2 p-2 rounded-3" data-user="${esc(s.username)}" style="cursor:pointer;">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold" style="width:34px;height:34px;background:#1e293b;font-size:0.85rem;">${esc(s.initial)}</div>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <div class="fw-semibold small text-truncate">${esc(s.name)}</div>
+                                        <div class="text-muted" style="font-size:0.7rem;">${esc(s.role)} · Mesaj yaz</div>
+                                    </div>
+                                </div>`;
+                        }
+                    }
+
+                    listView.innerHTML = html || '<div class="text-center text-muted small py-4">Hələ söhbət yoxdur.</div>';
+                    listView.querySelectorAll('.fs-chat-peer').forEach(el => {
+                        el.addEventListener('click', () => openThread(el.dataset.user));
+                    });
+                } catch (e) {}
+            }
+
+            async function openThread(username) {
+                activeUsername = username;
+                listView.classList.add('d-none');
+                threadView.classList.remove('d-none');
+                threadView.classList.add('d-flex');
+                backBtn.classList.remove('d-none');
+                messagesEl.innerHTML = '<div class="text-center text-muted small py-4">Yüklənir...</div>';
+                await refreshThread(true);
+                if (pollTimer) clearInterval(pollTimer);
+                pollTimer = setInterval(() => {
+                    if (!box.classList.contains('d-none') && activeUsername) refreshThread(false);
+                }, 4000);
+            }
+
+            async function refreshThread(scrollBottom) {
+                if (!activeUsername) return;
+                try {
+                    const resp = await fetch(`/api/chat/thread/${encodeURIComponent(activeUsername)}/`);
+                    if (!resp.ok) return;
+                    const data = await resp.json();
+                    titleEl.textContent = data.peer.name;
+                    subEl.textContent = '@' + data.peer.username + ' · ' + data.peer.role;
+
+                    if (data.messages.length === 0) {
+                        messagesEl.innerHTML = '<div class="text-center text-muted small py-4">İlk mesajınızı yazın!</div>';
+                    } else {
+                        messagesEl.innerHTML = data.messages.map(m => `
+                            <div class="d-flex mb-2 ${m.is_me ? 'justify-content-end' : 'justify-content-start'}">
+                                <div class="px-3 py-2 rounded-4 small" style="max-width:80%; ${m.is_me ? 'background:#ff4d00;color:#fff;' : 'background:#f1f5f9;color:#0f172a;'}">
+                                    <div>${esc(m.body)}</div>
+                                    <div class="text-end" style="font-size:0.62rem;opacity:0.75;">${esc(m.time)}</div>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                    if (scrollBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+                } catch (e) {}
+            }
+
+            function showList() {
+                activeUsername = null;
+                if (pollTimer) clearInterval(pollTimer);
+                threadView.classList.add('d-none');
+                threadView.classList.remove('d-flex');
+                listView.classList.remove('d-none');
+                backBtn.classList.add('d-none');
+                titleEl.textContent = 'Mesajlar';
+                subEl.textContent = 'FireSale Canlı Söhbət';
+                loadConversations();
+            }
+
+            fab.addEventListener('click', () => {
+                box.classList.toggle('d-none');
+                if (!box.classList.contains('d-none')) {
+                    if (activeUsername) refreshThread(true);
+                    else loadConversations();
+                }
+            });
+
+            closeBtn.addEventListener('click', () => box.classList.add('d-none'));
+            backBtn.addEventListener('click', showList);
+
+            sendForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const text = inputEl.value.trim();
+                if (!text || !activeUsername) return;
+                inputEl.value = '';
+                const formData = new URLSearchParams();
+                formData.append('body', text);
+                await fetch(`/api/chat/thread/${encodeURIComponent(activeUsername)}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCsrf(),
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData.toString(),
+                });
+                await refreshThread(true);
+            });
+        })();
+    </script>
+    {% endif %}
+
     <!-- Mobile Bottom App Bar (Visible on Phones & Tablets) -->
     <nav class="mobile-bottom-nav" aria-label="Mobil Menyu">
         <a href="{% url 'index' %}" class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}">

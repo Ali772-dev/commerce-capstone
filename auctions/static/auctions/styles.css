@@ -1420,3 +1420,79 @@ html, body {
         display: block;
     }
 }
+
+
+/* ============================================================ */
+/* İTEMSATIŞ TƏRZİ SAĞ ALT ÜZƏN CHAT (FLOATING WIDGET)          */
+/* ============================================================ */
+.fs-chat-container {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 1055;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.fs-chat-fab {
+    background: linear-gradient(135deg, #ff3b1f, #ff7a00);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 11px 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 8px 24px rgba(255, 77, 0, 0.38);
+}
+
+.fs-chat-fab:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(255, 77, 0, 0.48);
+}
+
+.fs-chat-box {
+    width: 340px;
+    max-width: calc(100vw - 28px);
+    background: #ffffff;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+}
+
+.fs-chat-header {
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+}
+
+.fs-chat-body {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.fs-chat-peer:hover {
+    background: #f1f5f9;
+}
+
+[data-theme="dark"] .fs-chat-box {
+    background: #111827;
+    border-color: #334155;
+    color: #f1f5f9;
+}
+
+[data-theme="dark"] .fs-chat-peer:hover {
+    background: #1e293b;
+}
+
+@media (max-width: 991.98px) {
+    .fs-chat-container {
+        right: 14px;
+        bottom: 74px;
+    }
+    .fs-chat-fab {
+        padding: 12px 14px;
+    }
+}

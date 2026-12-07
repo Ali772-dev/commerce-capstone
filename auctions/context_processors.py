@@ -1,4 +1,4 @@
-from .models import Notification, Listing
+from .models import Notification, Listing, DirectMessage
 from .translations import SUPPORTED_LANGUAGES, SUPPORTED_LANG_CODES, TRANSLATIONS
 
 
@@ -16,6 +16,7 @@ def notifications_processor(request):
         'nav_categories': Listing.CATEGORY_CHOICES,
         't': TRANSLATIONS.get(lang, TRANSLATIONS['az']),
         'unread_notifications_count': 0,
+        'unread_messages_count': 0,
         'latest_notifications': [],
     }
 
@@ -23,5 +24,6 @@ def notifications_processor(request):
         unread_notifications = Notification.objects.filter(recipient=request.user, is_read=False)
         context['unread_notifications_count'] = unread_notifications.count()
         context['latest_notifications'] = Notification.objects.filter(recipient=request.user).order_by('-created_at')[:5]
+        context['unread_messages_count'] = DirectMessage.objects.filter(recipient=request.user, is_read=False).count()
 
     return context
