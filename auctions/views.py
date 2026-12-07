@@ -202,6 +202,74 @@ def register(request):
         return render(request, "auctions/register.html")
 
 
+def social_auth_view(request, provider):
+    """Google (Gmail) və Apple (iOS) vasitəsilə sürətli giriş və avtomatik qeydiyyat."""
+    if provider not in ['google', 'apple']:
+        messages.error(request, "Dəstəklənməyən giriş üsulu.")
+        return redirect("login")
+
+    if request.method != "POST":
+        return redirect("login")
+
+    email = request.POST.get("email", "").strip().lower()
+    full_name = request.POST.get("full_name", "").strip()
+    role = request.POST.get("role", "BUYER").strip().upper()
+    if role not in ['BUYER', 'SELLER']:
+        role = 'BUYER'
+
+    provider_label = "Google (Gmail)" if provider == "google" else "Apple (iOS)"
+
+    if not email or "@" not in email:
+        messages.error(request, f"{provider_label} ilə giriş üçün düzgün e-poçt ünvanı daxil edin.")
+        return redirect("login")
+
+    existing_user = User.objects.filter(email__iexact=email).first()
+    if existing_user:
+        if existing_user.is_blocked:
+            messages.error(request, "Hesabınız administrator tərəfindən bloklanıb.")
+            return redirect("login")
+        login(request, existing_user)
+        messages.success(request, f"{provider_label} ilə uğurla daxil oldunuz, {existing_user.username}!")
+        return redirect("index")
+
+    # Yeni hesab yaradılır
+    import re
+    import secrets
+    base_username = re.sub(r'[^a-zA-Z0-9_]', '_', email.split('@')[0]).strip('_') or f"{provider}_user"
+    username = base_username[:24]
+    counter = 1
+    while User.objects.filter(username__iexact=username).exists():
+        username = f"{base_username[:20]}_{counter}"
+        counter += 1
+
+    first_name = ""
+    last_name = ""
+    if full_name:
+        parts = full_name.split(None, 1)
+        first_name = parts[0]
+        last_name = parts[1] if len(parts) > 1 else ""
+
+    random_pw = secrets.token_urlsafe(16)
+    user = User.objects.create_user(
+        username=username,
+        email=email,
+        password=random_pw,
+        first_name=first_name,
+        last_name=last_name,
+        role=role,
+        deposit_balance=Decimal('500.00'),
+        reputation_score=Decimal('100.00'),
+        terms_accepted=True,
+        terms_accepted_at=timezone.now(),
+    )
+    login(request, user)
+    messages.success(
+        request,
+        f"{provider_label} hesabınızla FireSale-də yeni hesab yaradıldı və daxil oldunuz! (İstifadəçi adı: {user.username})"
+    )
+    return redirect("index")
+
+
 # ==============================================================================
 # HƏRRAC ELANININ YARADILMASI (FT-3, BR-3, BR-4, BR-5, BR-6)
 # ==============================================================================
