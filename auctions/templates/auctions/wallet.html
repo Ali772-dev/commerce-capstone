@@ -1,6 +1,6 @@
 {% extends "auctions/layout.html" %}
 
-{% block title %}Cüzdanım və Balans İdarəetməsi | AuctionHub{% endblock %}
+{% block title %}Cüzdanım və Balans İdarəetməsi | FireSale{% endblock %}
 
 {% block body %}
 <div class="container py-4">
@@ -41,7 +41,7 @@
 
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="badge bg-white bg-opacity-25 text-white rounded-pill px-3 py-1 small">
-                        <i class="bi bi-shield-check me-1"></i> AuctionHub Wallet
+                        <i class="bi bi-shield-check me-1"></i> FireSale Wallet
                     </span>
                     <i class="bi bi-wifi fs-4 text-white-50"></i>
                 </div>
@@ -316,28 +316,30 @@
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- MODAL: BALANS ARTIRMA (TOP-UP DEPOSIT)     -->
-<!-- ========================================== -->
+<!-- ============================================================ -->
+<!-- MODAL: BALANS ARTIRMA (VISA/MASTERCARD, m10, PAYDO, PAYPAL)  -->
+<!-- ============================================================ -->
 <div class="modal fade" id="depositModal" tabindex="-1" aria-labelledby="depositModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header border-0 pb-0">
                 <div>
                     <h5 class="modal-title fw-bold" id="depositModalLabel">
-                        <i class="bi bi-credit-card-2-front text-primary me-2"></i>Cüzdan Balansını Artır
+                        <i class="bi bi-wallet2 text-primary me-2"></i>Cüzdan Balansını Artır
                     </h5>
-                    <p class="text-muted small mb-0">Bank kartı vasitəsilə balansınıza dərhal mədaxil edin</p>
+                    <p class="text-muted small mb-0">Visa / Mastercard, m10, Paydo və ya PayPal ilə dərhal mədaxil edin</p>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form method="post" action="{% url 'wallet' %}">
+            <form method="post" action="{% url 'wallet' %}" id="depositForm">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="deposit">
+                <input type="hidden" name="payment_method" id="selectedPaymentMethod" value="visa_mastercard">
+
                 <div class="modal-body pt-3">
                     <!-- Quick Amount Selectors -->
                     <label class="form-label small fw-semibold text-secondary">Məbləğ Seçin və ya Daxil Edin (₼ AZN)</label>
-                    <div class="d-flex flex-wrap gap-2 mb-3">
+                    <div class="d-flex flex-wrap gap-2 mb-2">
                         <button type="button" class="btn btn-outline-primary btn-sm rounded-pill quick-amt-btn" data-amt="10">+10 ₼</button>
                         <button type="button" class="btn btn-outline-primary btn-sm rounded-pill quick-amt-btn" data-amt="25">+25 ₼</button>
                         <button type="button" class="btn btn-outline-primary btn-sm rounded-pill quick-amt-btn" data-amt="50">+50 ₼</button>
@@ -347,49 +349,127 @@
                     </div>
 
                     <div class="mb-3">
-                        {{ deposit_form.amount }}
+                        <input type="number" name="amount" id="id_amount" class="form-control form-control-lg fw-bold" placeholder="0.00" step="1.00" min="1" required>
                     </div>
 
-                    <!-- Card Details Box -->
-                    <div class="p-3 rounded-4 bg-light border mb-3">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold text-secondary mb-1">Kart Sahibinin Adı</label>
-                            {{ deposit_form.card_holder }}
+                    <!-- Payment Method Selector (4 Providers) -->
+                    <label class="form-label small fw-semibold text-secondary mb-2">Ödəniş Üsulunu Seçin</label>
+                    <div class="row g-2 mb-3" data-no-translate>
+                        <div class="col-6">
+                            <button type="button" class="btn w-100 py-2 px-2 border rounded-3 d-flex align-items-center justify-content-center gap-2 fw-bold small pay-method-btn active btn-primary" data-method="visa_mastercard">
+                                <i class="bi bi-credit-card-2-front fs-5"></i>
+                                <span>Visa / Mastercard</span>
+                            </button>
                         </div>
-                        <div class="mb-3">
+                        <div class="col-6">
+                            <button type="button" class="btn w-100 py-2 px-2 border rounded-3 d-flex align-items-center justify-content-center gap-2 fw-bold small pay-method-btn btn-light text-dark" data-method="m10">
+                                <span class="badge rounded-pill" style="background: #00E096; color: #0b1f17; font-weight: 800;">m10</span>
+                                <span>m10 Cüzdan</span>
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" class="btn w-100 py-2 px-2 border rounded-3 d-flex align-items-center justify-content-center gap-2 fw-bold small pay-method-btn btn-light text-dark" data-method="paydo">
+                                <span class="badge rounded-pill" style="background: #2563EB; color: #fff; font-weight: 800;">P</span>
+                                <span>Paydo</span>
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" class="btn w-100 py-2 px-2 border rounded-3 d-flex align-items-center justify-content-center gap-2 fw-bold small pay-method-btn btn-light text-dark" data-method="paypal">
+                                <i class="bi bi-paypal fs-5" style="color: #003087;"></i>
+                                <span>PayPal</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Panel 1: Visa / Mastercard -->
+                    <div class="pay-panel p-3 rounded-4 bg-light border mb-3" id="panel_visa_mastercard">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-dark">Visa / Mastercard Məlumatları</span>
+                            <div class="d-flex gap-1" data-no-translate>
+                                <span class="badge bg-primary">VISA</span>
+                                <span class="badge bg-danger">Mastercard</span>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold text-secondary mb-1">Kart Sahibinin Adı</label>
+                            <input type="text" name="card_holder" class="form-control text-uppercase" placeholder="KERIM HASANOV" value="{{ user.get_full_name|upper }}">
+                        </div>
+                        <div class="mb-2">
                             <label class="form-label small fw-semibold text-secondary mb-1">Kart Nömrəsi (16 rəqəm)</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-end-0"><i class="bi bi-credit-card text-muted"></i></span>
-                                {{ deposit_form.card_number }}
+                                <input type="text" name="card_number" class="form-control" placeholder="4169 7388 0000 0000" maxlength="19">
                             </div>
                         </div>
-                        <div class="row g-2">
+                        <div class="row g-2 mb-2">
                             <div class="col-6">
                                 <label class="form-label small fw-semibold text-secondary mb-1">Bitmə Tarixi</label>
-                                {{ deposit_form.card_expiry }}
+                                <input type="text" name="card_expiry" class="form-control" placeholder="12/28" maxlength="5">
                             </div>
                             <div class="col-6">
                                 <label class="form-label small fw-semibold text-secondary mb-1">CVV / CVC</label>
-                                {{ deposit_form.card_cvv }}
+                                <input type="password" name="card_cvv" class="form-control" placeholder="•••" maxlength="4">
                             </div>
+                        </div>
+                        <div class="input-group input-group-sm mt-2">
+                            <span class="input-group-text bg-white"><i class="bi bi-shield-check text-primary"></i></span>
+                            <input type="text" name="otp_code" class="form-control fw-bold" value="749201" placeholder="3D Secure SMS">
+                            <span class="input-group-text bg-white text-success fw-semibold">3D Secure</span>
                         </div>
                     </div>
 
-                    <!-- 3D Secure / SMS OTP Təsdiq Simulyatoru -->
-                    <div class="p-3 rounded-4 bg-primary-subtle border border-primary-subtle mb-3">
+                    <!-- Panel 2: m10 -->
+                    <div class="pay-panel p-3 rounded-4 border mb-3 d-none" id="panel_m10" style="background: #f0fdf8; border-color: #00E096 !important;">
                         <div class="d-flex align-items-center gap-2 mb-2">
-                            <i class="bi bi-shield-check text-primary fs-5"></i>
-                            <div>
-                                <strong class="small text-dark">Bank 3D Secure Təsdiqi</strong>
-                                <div class="text-muted" style="font-size: 0.72rem;">Kart sahibinin mobil nömrəsinə SMS OTP kodu göndərilir</div>
+                            <span class="badge rounded-pill px-2 py-1" style="background: #00E096; color: #0b1f17; font-weight: 800;">m10</span>
+                            <span class="small fw-bold text-dark">m10 Mobil Cüzdan ilə Mədaxil</span>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold text-secondary mb-1">m10 Mobil Nömrəsi</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-phone text-success"></i></span>
+                                <input type="text" name="m10_phone" class="form-control" placeholder="+994 50 123 45 67" value="{{ user.phone|default:'' }}">
                             </div>
                         </div>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-white"><i class="bi bi-chat-left-dots text-primary"></i></span>
-                            <input type="text" name="otp_code" class="form-control fw-bold" placeholder="6 rəqəmli SMS kodu" value="749201" required>
-                            <span class="input-group-text bg-light text-success fw-semibold" style="font-size: 0.75rem;">SMS Hazırdır</span>
+                        <div class="small text-muted">
+                            <i class="bi bi-lightning-charge-fill text-success me-1"></i>0% komissiya · m10 tətbiqi ilə anında təsdiq.
                         </div>
-                        <div class="text-muted mt-1" style="font-size: 0.7rem;">Test rejimində 6 rəqəmli OTP təsdiq kodu avtomatik daxil edilib.</div>
+                    </div>
+
+                    <!-- Panel 3: Paydo -->
+                    <div class="pay-panel p-3 rounded-4 bg-light border mb-3 d-none" id="panel_paydo">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge rounded-pill px-2 py-1" style="background: #2563EB; color: #fff; font-weight: 800;">Paydo</span>
+                            <span class="small fw-bold text-dark">Paydo E-Wallet ilə Ödəniş</span>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold text-secondary mb-1">Paydo E-poçt və ya Hesab ID</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-person-badge text-primary"></i></span>
+                                <input type="text" name="paydo_account" class="form-control" placeholder="email@example.com / PD-123456" value="{{ user.email|default:'' }}">
+                            </div>
+                        </div>
+                        <div class="small text-muted">
+                            <i class="bi bi-shield-check text-primary me-1"></i>Paydo beynəlxalq elektron cüzdanı ilə sürətli mədaxil.
+                        </div>
+                    </div>
+
+                    <!-- Panel 4: PayPal -->
+                    <div class="pay-panel p-3 rounded-4 border mb-3 d-none" id="panel_paypal" style="background: #f0f6ff; border-color: #93c5fd !important;">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="bi bi-paypal fs-5" style="color: #003087;"></i>
+                            <span class="small fw-bold text-dark">PayPal Hesabı ilə Ödəniş</span>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold text-secondary mb-1">PayPal E-poçt Ünvanı</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-envelope text-primary"></i></span>
+                                <input type="email" name="paypal_email" class="form-control" placeholder="ad.soyad@gmail.com" value="{{ user.email|default:'' }}">
+                            </div>
+                        </div>
+                        <div class="small text-muted">
+                            <i class="bi bi-shield-lock-fill text-primary me-1"></i>PayPal Alıcı Qoruması ilə təhlükəsiz köçürmə.
+                        </div>
                     </div>
 
                     <div class="d-flex align-items-center gap-2 small text-muted">
@@ -468,6 +548,24 @@
             if (input) {
                 input.value = amt;
             }
+        });
+    });
+
+    document.querySelectorAll('.pay-method-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const method = this.getAttribute('data-method');
+            document.getElementById('selectedPaymentMethod').value = method;
+
+            document.querySelectorAll('.pay-method-btn').forEach(b => {
+                b.classList.remove('active', 'btn-primary');
+                b.classList.add('btn-light', 'text-dark');
+            });
+            this.classList.remove('btn-light', 'text-dark');
+            this.classList.add('active', 'btn-primary');
+
+            document.querySelectorAll('.pay-panel').forEach(p => p.classList.add('d-none'));
+            const activePanel = document.getElementById('panel_' + method);
+            if (activePanel) activePanel.classList.remove('d-none');
         });
     });
 </script>

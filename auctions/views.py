@@ -1186,40 +1186,80 @@ def wallet_view(request):
     if request.method == "POST":
         action = request.POST.get("action")
 
-        # 1. Balansın artırılması (Top-up Deposit)
+        # 1. Balansın artırılması (Top-up Deposit: Visa/Mastercard, m10, Paydo, PayPal)
         if action == "deposit":
-            deposit_form = WalletDepositForm(request.POST)
-            if deposit_form.is_valid():
-                amount = deposit_form.cleaned_data["amount"]
-                card_num = deposit_form.cleaned_data["card_number"].replace(" ", "")
-                card_last4 = card_num[-4:] if len(card_num) >= 4 else "0000"
+            payment_method = request.POST.get("payment_method", "visa_mastercard")
+            raw_amount = request.POST.get("amount", "").strip()
+            try:
+                amount = Decimal(raw_amount)
+            except Exception:
+                amount = Decimal("0.00")
 
-                user.deposit_balance += amount
-                user.save(update_fields=["deposit_balance"])
-
-                import random
-                auth_code = f"AUTH-{random.randint(100000, 999999)}"
-                rrn = f"{timezone.now().strftime('%y%m%d')}{random.randint(100000, 999999)}"
-
-                WalletTransaction.objects.create(
-                    user=user,
-                    transaction_type="DEPOSIT",
-                    amount=amount,
-                    balance_after=user.deposit_balance,
-                    status="SUCCESS",
-                    card_last_four=card_last4,
-                    description=f"Kartla cüzdan balansının artırılması (*{card_last4}) [3D Secure - RRN: {rrn}]"
-                )
-
-                Notification.objects.create(
-                    recipient=user,
-                    notification_type="payment",
-                    title="Cüzdan balansı artırıldı (3D Secure)",
-                    message=f"Hesabınıza +{amount} ₼ vəsait mədaxil edildi. Təsdiq kodu: {auth_code}, RRN: {rrn}. Cari balansınız: {user.deposit_balance} ₼."
-                )
-
-                messages.success(request, f"Təbriklər! 3D Secure təsdiqi ilə {amount} ₼ məbləğində vəsait dərhal cüzdanınıza əlavə edildi (RRN: {rrn}).")
+            if amount < Decimal("1.00"):
+                messages.error(request, "Minimum mədaxil məbləği 1.00 ₼ olmalıdır.")
                 return redirect("wallet")
+
+            import random
+            auth_code = f"AUTH-{random.randint(100000, 999999)}"
+            rrn = f"{timezone.now().strftime('%y%m%d')}{random.randint(100000, 999999)}"
+            card_last4 = None
+
+            if payment_method == "m10":
+                m10_phone = request.POST.get("m10_phone", "").strip()
+                if not m10_phone:
+                    messages.error(request, "m10 ilə ödəniş üçün mobil nömrənizi daxil edin.")
+                    return redirect("wallet")
+                digits = "".join(c for c in m10_phone if c.isdigit())
+                card_last4 = digits[-4:] if len(digits) >= 4 else "m10"
+                method_label = "m10"
+                tx_desc = f"m10 cüzdanı ilə balans artırılması ({m10_phone}) [RRN: {rrn}]"
+            elif payment_method == "paydo":
+                paydo_account = request.POST.get("paydo_account", "").strip()
+                if not paydo_account:
+                    messages.error(request, "Paydo ilə ödəniş üçün Paydo e-poçt və ya ID daxil edin.")
+                    return redirect("wallet")
+                method_label = "Paydo"
+                tx_desc = f"Paydo ilə balans artırılması ({paydo_account}) [RRN: {rrn}]"
+            elif payment_method == "paypal":
+                paypal_email = request.POST.get("paypal_email", "").strip()
+                if not paypal_email or "@" not in paypal_email:
+                    messages.error(request, "PayPal ilə ödəniş üçün düzgün PayPal e-poçtu daxil edin.")
+                    return redirect("wallet")
+                method_label = "PayPal"
+                tx_desc = f"PayPal ilə balans artırılması ({paypal_email}) [RRN: {rrn}]"
+            else:
+                # Visa / Mastercard
+                card_num = request.POST.get("card_number", "").replace(" ", "").strip()
+                if len(card_num) < 4:
+                    messages.error(request, "Zəhmət olmasa Visa / Mastercard kart nömrəsini daxil edin.")
+                    return redirect("wallet")
+                card_last4 = card_num[-4:]
+                card_brand = "Visa" if card_num.startswith("4") else ("Mastercard" if card_num.startswith("5") or card_num.startswith("2") else "Visa/Mastercard")
+                method_label = f"{card_brand} (*{card_last4})"
+                tx_desc = f"{card_brand} ilə balans artırılması (*{card_last4}) [3D Secure - RRN: {rrn}]"
+
+            user.deposit_balance += amount
+            user.save(update_fields=["deposit_balance"])
+
+            WalletTransaction.objects.create(
+                user=user,
+                transaction_type="DEPOSIT",
+                amount=amount,
+                balance_after=user.deposit_balance,
+                status="SUCCESS",
+                card_last_four=card_last4,
+                description=tx_desc
+            )
+
+            Notification.objects.create(
+                recipient=user,
+                notification_type="payment",
+                title=f"Cüzdan balansı artırıldı ({method_label})",
+                message=f"{method_label} vasitəsilə hesabınıza +{amount} ₼ mədaxil edildi. Təsdiq kodu: {auth_code}, RRN: {rrn}. Cari balansınız: {user.deposit_balance} ₼."
+            )
+
+            messages.success(request, f"Təbriklər! {method_label} ilə {amount} ₼ dərhal cüzdanınıza əlavə edildi (RRN: {rrn}).")
+            return redirect("wallet")
 
         # 2. Balansdan çıxarış (Withdraw)
         elif action == "withdraw":
