@@ -1141,6 +1141,87 @@ main.main-content {
     }
 }
 
+/* ============================================================ */
+/* MOBILE APP RESPONSIVE POLISH & BOTTOM TAB BAR                */
+/* ============================================================ */
+html, body {
+    overflow-x: hidden;
+}
+
+.mobile-bottom-nav {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    body {
+        padding-bottom: 74px;
+    }
+
+    input.form-control,
+    select.form-select,
+    textarea.form-control {
+        font-size: 16px !important; /* Prevents iOS Safari auto-zoom on focus */
+    }
+
+    .navbar-collapse {
+        padding: 0.75rem 0 0.5rem;
+    }
+
+    .mobile-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 62px;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid #e2e8f0;
+        box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+        z-index: 1040;
+        justify-content: space-around;
+        align-items: center;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .mobile-bottom-nav a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        text-decoration: none;
+        color: #64748b;
+        font-size: 0.68rem;
+        font-weight: 600;
+        flex: 1;
+        padding: 4px 0;
+    }
+
+    .mobile-bottom-nav a i {
+        font-size: 1.2rem;
+        line-height: 1.1;
+    }
+
+    .mobile-bottom-nav a.active {
+        color: #ff4d00;
+    }
+
+    .mobile-bottom-nav .mobile-add-btn i {
+        background: linear-gradient(135deg, #ff3b1f, #ff8c00);
+        color: #ffffff;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        box-shadow: 0 4px 12px rgba(255, 77, 0, 0.35);
+    }
+}
+
 
 /* ==========================================================================
    AUCTION COUNTDOWN TIMER

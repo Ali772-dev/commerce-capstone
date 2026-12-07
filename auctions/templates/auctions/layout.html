@@ -441,6 +441,30 @@
         </div>
     </footer>
 
+    <!-- Mobile Bottom App Bar (Visible on Phones & Tablets) -->
+    <nav class="mobile-bottom-nav" aria-label="Mobil Menyu">
+        <a href="{% url 'index' %}" class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}">
+            <i class="bi bi-grid-fill"></i>
+            <span>{{ t.nav_auctions }}</span>
+        </a>
+        <a href="{% url 'auto_galleries' %}" class="{% if request.resolver_match.url_name == 'auto_galleries' %}active{% endif %}">
+            <i class="bi bi-car-front-fill"></i>
+            <span>Qalereya</span>
+        </a>
+        <a href="{% if user.is_authenticated %}{% url 'create' %}{% else %}{% url 'login' %}{% endif %}" class="mobile-add-btn">
+            <i class="bi bi-plus-lg"></i>
+            <span>Elan</span>
+        </a>
+        <a href="{% if user.is_authenticated %}{% url 'messages_inbox' %}{% else %}{% url 'login' %}{% endif %}" class="{% if request.resolver_match.url_name == 'messages_inbox' or request.resolver_match.url_name == 'messages_thread' %}active{% endif %}">
+            <i class="bi bi-chat-dots-fill"></i>
+            <span>Chat</span>
+        </a>
+        <a href="{% if user.is_authenticated %}{% url 'my_profile' %}{% else %}{% url 'login' %}{% endif %}" class="{% if request.resolver_match.url_name == 'my_profile' %}active{% endif %}">
+            <i class="bi bi-person-circle"></i>
+            <span>{% if user.is_authenticated %}Profil{% else %}{{ t.nav_login }}{% endif %}</span>
+        </a>
+    </nav>
+
     <!-- Multi-Language Translator (AZ / EN / RU / TR) -->
     <script src="{% static 'auctions/i18n.js' %}"></script>
 
