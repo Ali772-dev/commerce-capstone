@@ -188,6 +188,26 @@
 
             <!-- Card Body -->
             <div class="listing-card-body">
+                <div class="d-flex flex-wrap gap-1 mb-1">
+                    {% if listing.is_expert_verified %}
+                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill" style="font-size: 0.66rem;">
+                            <i class="bi bi-patch-check-fill me-1"></i> Ekspert Təsdiqi
+                        </span>
+                    {% endif %}
+                    {% if not listing.has_reserve %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 0.66rem;">
+                            REZERVSİZ
+                        </span>
+                    {% elif listing.is_reserve_met %}
+                        <span class="badge bg-success text-white rounded-pill" style="font-size: 0.66rem;">
+                            Rezerv keçildi ✓
+                        </span>
+                    {% else %}
+                        <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill" style="font-size: 0.66rem;">
+                            Gizli Rezerv
+                        </span>
+                    {% endif %}
+                </div>
                 <h3 class="listing-card-title" title="{{ listing.title }}">{{ listing.title }}</h3>
                 <p class="listing-card-desc">{{ listing.description|truncatechars:95 }}</p>
 

@@ -11,6 +11,7 @@ class CreateListingForm(forms.ModelForm):
             'title', 
             'description', 
             'starting_bid',
+            'reserve_price',
             'buy_now_price',
             'min_increment',
             'deposit_percentage',
@@ -26,6 +27,8 @@ class CreateListingForm(forms.ModelForm):
             'vehicle_mileage',
             'vin_code',
             'inspection_report',
+            'highlights',
+            'known_flaws',
         ]
         widgets = {
             'title': forms.TextInput(attrs={
@@ -48,6 +51,12 @@ class CreateListingForm(forms.ModelForm):
             }),
             'buy_now_price': forms.NumberInput(attrs={
                 'placeholder': 'İstəyə görə (məs: 1500.00)',
+                'class': 'form-control',
+                'step': '1.00',
+                'min': '1.00'
+            }),
+            'reserve_price': forms.NumberInput(attrs={
+                'placeholder': 'Gizli min. qiymət (boş = Rezervsiz)',
                 'class': 'form-control',
                 'step': '1.00',
                 'min': '1.00'
@@ -113,12 +122,23 @@ class CreateListingForm(forms.ModelForm):
                 'class': 'form-control',
                 'rows': 2
             }),
+            'highlights': forms.Textarea(attrs={
+                'placeholder': 'Məs: 2 ədəd açar, rəsmi servis kitabçası, 1 il zəmanət...',
+                'class': 'form-control',
+                'rows': 2
+            }),
+            'known_flaws': forms.Textarea(attrs={
+                'placeholder': 'Məs: Sağ ön bamperdə kiçik cızıq var (yoxdursa "Qüsur yoxdur" yazın)',
+                'class': 'form-control',
+                'rows': 2
+            }),
         }
         labels = {
             'title': 'Məhsulun Başlığı',
             'description': 'Məhsul Haqqında Təsvir',
             'starting_bid': 'Başlanğıc Qiymət (₼ AZN)',
             'buy_now_price': 'İndi Al Qiyməti — Buy It Now (₼ AZN, İstəyə görə)',
+            'reserve_price': 'Gizli Minimum Qiymət — Reserve Price (Boş = Rezervsiz)',
             'min_increment': 'Minimum Artım Addımı (₼ AZN - BR-4)',
             'deposit_percentage': 'Tələb Olunan Beh / Depozit Faizi (%)',
             'image': 'Əsas Şəkil',
@@ -133,6 +153,8 @@ class CreateListingForm(forms.ModelForm):
             'vehicle_mileage': 'Yürüş (km)',
             'vin_code': 'VIN Kod (Avtomobil yoxlanışı)',
             'inspection_report': 'Texniki Ekspertiza Qeydi',
+            'highlights': 'Üstünlüklər və Komplektasiya (Highlights)',
+            'known_flaws': 'Bilinən Qüsurlar (Known Flaws)',
         }
 
     def clean_starting_bid(self):

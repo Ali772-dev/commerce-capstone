@@ -18,8 +18,8 @@ class ProductImageInline(admin.TabularInline):
 
 
 class ListingAdmin(admin.ModelAdmin):
-    list_display = ('title', 'creator', 'category', 'is_auto_gallery', 'gallery_name', 'gallery_tag', 'starting_bid', 'current_bid', 'is_active', 'end_time', 'winner')
-    list_filter = ('is_active', 'is_auto_gallery', 'gallery_tag', 'category', 'created_at')
+    list_display = ('title', 'creator', 'category', 'is_expert_verified', 'is_auto_gallery', 'gallery_name', 'starting_bid', 'reserve_price', 'current_bid', 'is_active', 'winner')
+    list_filter = ('is_active', 'is_expert_verified', 'is_auto_gallery', 'gallery_tag', 'category', 'created_at')
     search_fields = ('title', 'description', 'creator__username', 'seller_name', 'gallery_name')
     inlines = [ProductImageInline]
 

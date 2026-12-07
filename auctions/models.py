@@ -190,6 +190,7 @@ class Listing(models.Model):
     title = models.CharField(max_length=128, verbose_name="Məhsulun adı")
     description = models.TextField(verbose_name="Ətraflı təsvir")
     starting_bid = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Başlanğıc qiymət (AZN)")
+    reserve_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name="Gizli minimum qiymət — Reserve Price (AZN, İstəyə görə)")
     buy_now_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name="İndi Al qiyməti (AZN - İstəyə görə)")
     min_increment = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('1.00'), verbose_name="Minimum artım addımı (AZN)")
     image = models.ImageField(upload_to='images/', blank=True, null=True, verbose_name="Əsas şəkil")
@@ -236,10 +237,23 @@ class Listing(models.Model):
     vehicle_mileage = models.CharField(max_length=64, blank=True, null=True, verbose_name="Yürüş (km)")
     vin_code = models.CharField(max_length=32, blank=True, null=True, verbose_name="VIN kod (Avtomobil yoxlanışı)")
     inspection_report = models.TextField(blank=True, null=True, verbose_name="Texniki ekspertiza qeydi")
+    highlights = models.TextField(blank=True, null=True, verbose_name="Üstünlüklər və Komplektasiya")
+    known_flaws = models.TextField(blank=True, null=True, verbose_name="Bilinən Qüsurlar (Şəffaflıq)")
+    is_expert_verified = models.BooleanField(default=False, verbose_name="FireSale Ekspert Təsdiqi")
 
     # VIP / Önə Çıxarma (Reklam)
     is_vip = models.BooleanField(default=False, verbose_name="VIP Elan (Önə çıxarılıb)")
     vip_until = models.DateTimeField(null=True, blank=True, verbose_name="VIP bitmə tarixi")
+
+    @property
+    def has_reserve(self):
+        return bool(self.reserve_price and self.reserve_price > 0)
+
+    @property
+    def is_reserve_met(self):
+        if not self.has_reserve:
+            return True
+        return self.current_bid >= self.reserve_price
 
     @property
     def is_vip_active(self):

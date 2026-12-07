@@ -135,10 +135,22 @@
                         {% endif %}
                     </div>
 
-                    <div class="position-absolute top-0 end-0 p-2">
+                    <div class="position-absolute top-0 end-0 p-2 d-flex flex-column align-items-end gap-1">
                         <span class="badge bg-dark bg-opacity-75 text-white rounded-pill px-2 py-1 small">
                             {{ item.deposit_percentage }}% Beh
                         </span>
+                        {% if item.is_expert_verified %}
+                            <span class="badge bg-info text-dark rounded-pill px-2 py-1 fw-bold" style="font-size: 0.68rem;">
+                                <i class="bi bi-patch-check-fill me-1"></i> Ekspert ✓
+                            </span>
+                        {% endif %}
+                        {% if not item.has_reserve %}
+                            <span class="badge bg-success rounded-pill px-2 py-1" style="font-size: 0.68rem;">REZERVSİZ</span>
+                        {% elif item.is_reserve_met %}
+                            <span class="badge bg-success rounded-pill px-2 py-1" style="font-size: 0.68rem;">Rezerv ✓</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark rounded-pill px-2 py-1" style="font-size: 0.68rem;">Gizli Rezerv</span>
+                        {% endif %}
                     </div>
                 </div>
 

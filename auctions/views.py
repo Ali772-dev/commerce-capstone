@@ -905,6 +905,44 @@ def auto_galleries_view(request):
     })
 
 
+def archive_view(request):
+    """Satılmış və başa çatmış hərracların qiymət arxivi ('Neçəyə satıldı?')."""
+    close_expired_auctions()
+    selected_cat = request.GET.get('category', '').strip()
+
+    qs = Listing.objects.filter(is_active=False).select_related('creator', 'winner').prefetch_related(
+        Prefetch('bids', queryset=Bid.objects.order_by('-amount'))
+    ).annotate(num_bids=Count('bids')).order_by('-end_time', '-created_at')
+
+    if selected_cat:
+        qs = qs.filter(category=selected_cat)
+
+    total_sold = Listing.objects.filter(is_active=False, winner__isnull=False).count()
+    return render(request, "auctions/archive.html", {
+        "listings": qs,
+        "categories": Listing.CATEGORY_CHOICES,
+        "selected_category": selected_cat,
+        "total_sold": total_sold,
+    })
+
+
+@login_required
+def toggle_expert_verified_view(request, listing_id):
+    """Admin/Ekspert elanı 'FireSale Ekspert Təsdiqi ✓' ilə işarələyir və ya ləğv edir."""
+    if not request.user.is_admin_user:
+        messages.error(request, "Yalnız administratorlar ekspert təsdiqi verə bilər.")
+        return redirect("listing", listing_id=listing_id)
+
+    product = get_object_or_404(Listing, pk=listing_id)
+    product.is_expert_verified = not product.is_expert_verified
+    product.save(update_fields=['is_expert_verified'])
+    if product.is_expert_verified:
+        messages.success(request, f"'{product.title}' elanına 'FireSale Ekspert Təsdiqi ✓' verildi!")
+    else:
+        messages.info(request, f"'{product.title}' elanından ekspert təsdiqi çıxarıldı.")
+    return redirect("listing", listing_id=listing_id)
+
+
 def categories(request):
     close_expired_auctions()
     selected_category = request.GET.get('category', '').strip()
