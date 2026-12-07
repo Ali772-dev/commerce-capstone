@@ -1,0 +1,101 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}Mesajlar (Chat) | FireSale{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 fw-bold text-dark mb-0">
+            <i class="bi bi-chat-dots-fill text-primary me-2"></i>Alıcı–Satıcı Mesajları
+        </h1>
+        <a href="{% url 'index' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Hərraclara Qayıt
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white" style="min-height: 480px;">
+        <div class="row g-0 h-100">
+            <!-- Left: Conversations list -->
+            <div class="col-md-4 border-end bg-light">
+                <div class="p-3 border-bottom fw-bold small text-secondary text-uppercase">
+                    Söhbətlər ({{ peers|length }})
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for p in peers %}
+                    <a href="{% url 'messages_thread' p.user.username %}"
+                       class="list-group-item list-group-item-action p-3 {% if active_peer and active_peer.id == p.user.id %}active{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="fw-bold small">{{ p.user.get_full_name|default:p.user.username }}</div>
+                            {% if p.unread > 0 %}
+                                <span class="badge bg-danger rounded-pill">{{ p.unread }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="small {% if active_peer and active_peer.id == p.user.id %}text-white-50{% else %}text-muted{% endif %} text-truncate">
+                            {% if p.last_msg %}{{ p.last_msg.body }}{% else %}Yeni söhbət başladın...{% endif %}
+                        </div>
+                    </a>
+                    {% empty %}
+                    <div class="p-4 text-center text-muted small">
+                        <i class="bi bi-chat-square-text fs-2 d-block mb-2"></i>
+                        Hələ mesajınız yoxdur. İstənilən elan səhifəsində "Satıcıya Mesaj Yaz" düyməsini sıxın.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Right: Active Chat Thread -->
+            <div class="col-md-8 d-flex flex-column" style="min-height: 480px;">
+                {% if active_peer %}
+                    <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+                        <div>
+                            <div class="fw-bold text-dark">{{ active_peer.get_full_name|default:active_peer.username }}</div>
+                            <div class="small text-muted">@{{ active_peer.username }} · {{ active_peer.get_role_display }}</div>
+                        </div>
+                        <a href="{% url 'profile' active_peer.username %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">Profilə Bax</a>
+                    </div>
+
+                    <div class="p-3 flex-grow-1 overflow-auto" style="max-height: 360px; background: #f8fafc;">
+                        {% for m in thread_messages %}
+                            <div class="d-flex mb-2 {% if m.sender == user %}justify-content-end{% else %}justify-content-start{% endif %}">
+                                <div class="p-2 px-3 rounded-4 small shadow-sm"
+                                     style="max-width: 75%; {% if m.sender == user %}background: #2563eb; color: #fff;{% else %}background: #fff; color: #0f172a; border: 1px solid #e2e8f0;{% endif %}">
+                                    {% if m.listing %}
+                                        <div class="mb-1" style="font-size: 0.7rem; opacity: 0.85;">
+                                            <i class="bi bi-tag-fill me-1"></i>{{ m.listing.title|truncatechars:35 }}
+                                        </div>
+                                    {% endif %}
+                                    <div>{{ m.body }}</div>
+                                    <div class="text-end mt-1" style="font-size: 0.65rem; opacity: 0.75;">
+                                        {{ m.created_at|date:"d M, H:i" }}
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="text-center text-muted small py-5">
+                                Söhbətə başlamaq üçün ilk mesajınızı yazın!
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <form method="post" action="{% url 'messages_thread' active_peer.username %}" class="p-3 border-top bg-white d-flex gap-2">
+                        {% csrf_token %}
+                        {% if linked_listing %}
+                            <input type="hidden" name="listing_id" value="{{ linked_listing.id }}">
+                        {% endif %}
+                        <input type="text" name="body" class="form-control rounded-pill" placeholder="Mesajınızı yazın..." required autofocus>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="m-auto text-center text-muted p-4">
+                        <i class="bi bi-chat-left-heart fs-1 text-primary d-block mb-2"></i>
+                        <h6 class="fw-bold text-dark">Söhbət seçin</h6>
+                        <p class="small mb-0">Soldakı siyahıdan bir söhbət seçin və ya istənilən elan səhifəsində satıcıya mesaj yazın.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

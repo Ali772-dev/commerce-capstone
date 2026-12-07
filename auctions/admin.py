@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, Listing, ProductImage, Bid, AuctionResult, Delivery, Notification, Comment, Watchlist, Follow, Report, Review
+from .models import User, Listing, ProductImage, Bid, AuctionResult, Delivery, Notification, Comment, Watchlist, Follow, Report, Review, DirectMessage
 
 
 class UserAdmin(BaseUserAdmin):
@@ -73,3 +73,4 @@ admin.site.register(Watchlist)
 admin.site.register(Follow)
 admin.site.register(Report, ReportAdmin)
 admin.site.register(Review)
+admin.site.register(DirectMessage)

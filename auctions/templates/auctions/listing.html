@@ -486,6 +486,31 @@
                 </div>
             </div>
 
+            <!-- İndi Al (Buy It Now) & Satıcıya Mesaj Yaz -->
+            {% if product.is_active and user != product.creator %}
+                <div class="mt-3 d-grid gap-2">
+                    {% if product.buy_now_price %}
+                        {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'buy_now' product.id %}" onsubmit="return confirm('Bu məhsulu {{ product.buy_now_price }} ₼ İndi Al qiyməti ilə dərhal almaq istəyirsiniz?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-bold shadow-sm">
+                                <i class="bi bi-lightning-charge-fill me-1"></i> İndi Al (Buy It Now) — {{ product.buy_now_price }} ₼
+                            </button>
+                        </form>
+                        {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-success w-100 rounded-pill py-2 fw-bold shadow-sm">
+                            <i class="bi bi-lightning-charge-fill me-1"></i> İndi Al — {{ product.buy_now_price }} ₼
+                        </a>
+                        {% endif %}
+                    {% endif %}
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'messages_thread' product.creator.username %}?listing={{ product.id }}" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold">
+                            <i class="bi bi-chat-dots-fill me-1"></i> Satıcıya / Salona Mesaj Yaz
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
             <!-- VIP Önə Çıxarma (Reklam) — Satıcı və ya Admin üçün -->
             {% if user.is_authenticated and product.is_active %}
                 {% if user == product.creator or user.is_admin_user %}

@@ -207,6 +207,11 @@
                                     </a>
                                 </li>
                                 <li>
+                                    <a class="dropdown-item rounded py-2 small" href="{% url 'messages_inbox' %}">
+                                        <i class="bi bi-chat-dots-fill me-2 text-primary"></i> Mesajlar (Chat)
+                                    </a>
+                                </li>
+                                <li>
                                     <a class="dropdown-item rounded py-2 small" href="{% url 'notifications' %}">
                                         <i class="bi bi-bell me-2 text-warning"></i> {{ t.nav_notifications }}
                                         {% if unread_notifications_count > 0 %}
@@ -221,6 +226,11 @@
                                 </li>
                                 <li><hr class="dropdown-divider my-1"></li>
                                 {% if user.is_admin_user %}
+                                    <li>
+                                        <a class="dropdown-item rounded py-2 small text-success fw-bold" href="{% url 'admin_analytics' %}">
+                                            <i class="bi bi-graph-up-arrow me-2"></i> Analitika &amp; Gəlir Paneli
+                                        </a>
+                                    </li>
                                     <li>
                                         <a class="dropdown-item rounded py-2 small text-primary fw-bold" href="{% url 'admin_deliveries' %}">
                                             <i class="bi bi-truck me-2"></i> {{ t.nav_admin_deliveries }}

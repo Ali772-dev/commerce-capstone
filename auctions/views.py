@@ -2,14 +2,14 @@ from decimal import Decimal
 from django.contrib.auth import authenticate, login, logout
 from django.db import IntegrityError, models, transaction
 from django.db.models import Q, Prefetch, Count, Sum
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.utils import timezone
 
-from .models import User, Listing, Comment, Watchlist, Bid, Notification, Follow, ProductImage, AuctionResult, Delivery, Report, WalletTransaction, AutoBid, Review
+from .models import User, Listing, Comment, Watchlist, Bid, Notification, Follow, ProductImage, AuctionResult, Delivery, Report, WalletTransaction, AutoBid, Review, DirectMessage
 from .forms import CreateListingForm, UserProfileForm, ReportForm, WalletDepositForm, WalletWithdrawForm, CheckoutOrderForm, DeliveryUpdateForm
 
 
@@ -2121,3 +2121,295 @@ def legal_view(request):
     """FireSale Rəsmi İstifadəçi Razılaşması, Məxfilik, Escrow/Refund və Əlaqə səhifəsi."""
     active_tab = request.GET.get("tab", "terms")
     return render(request, "auctions/legal.html", {"active_tab": active_tab})
+
+
+# ==============================================================================
+# 1. İNDİ AL (BUY IT NOW) — 1 KLİKLƏ DƏRHAL SATIN ALMA
+# ==============================================================================
+@login_required
+def buy_now_view(request, listing_id):
+    """Hərracın bitməsini gözləmədən sabit 'İndi Al' qiyməti ilə dərhal satın alma."""
+    product = get_object_or_404(Listing, pk=listing_id)
+    if request.method != "POST":
+        return redirect("listing", listing_id=product.id)
+
+    if not product.is_active:
+        messages.error(request, "Bu hərrac artıq başa çatıb.")
+        return redirect("listing", listing_id=product.id)
+
+    if not product.buy_now_price:
+        messages.error(request, "Bu elan üçün 'İndi Al' qiyməti təyin edilməyib.")
+        return redirect("listing", listing_id=product.id)
+
+    if product.creator == request.user:
+        messages.error(request, "Öz elanınızı satın ala bilməzsiniz.")
+        return redirect("listing", listing_id=product.id)
+
+    with transaction.atomic():
+        winning_bid = Bid.objects.create(
+            bidder=request.user,
+            listing=product,
+            amount=product.buy_now_price
+        )
+        product.is_active = False
+        product.winner = request.user
+        product.save(update_fields=['is_active', 'winner'])
+
+        AuctionResult.objects.update_or_create(
+            listing=product,
+            defaults={'winning_bid': winning_bid, 'payment_status': 'PENDING'}
+        )
+
+        Notification.objects.create(
+            recipient=product.creator,
+            sender=request.user,
+            notification_type='won',
+            title=f"'{product.title}' İndi Al qiyməti ilə satıldı!",
+            message=f"{request.user.username} məhsulunuzu {product.buy_now_price} ₼ 'İndi Al' qiyməti ilə dərhal satın aldı.",
+            listing=product
+        )
+        Notification.objects.create(
+            recipient=request.user,
+            sender=product.creator,
+            notification_type='won',
+            title=f"Təbriklər! '{product.title}' məhsulunu İndi Al ilə aldınız!",
+            message=f"{product.buy_now_price} ₼ qiyməti ilə sifarişiniz yaradıldı. Ödəniş və kuryer/karqo seçimini tamamlayın.",
+            listing=product
+        )
+
+    messages.success(request, f"Təbriklər! '{product.title}' {product.buy_now_price} ₼ 'İndi Al' qiyməti ilə sizin oldu. İndi ödəniş və çatdırılmanı tamamlayın.")
+    return redirect("checkout", listing_id=product.id)
+
+
+# ==============================================================================
+# 2. AVTOMATİK RƏSMİ PDF QƏBZ / ALQI-SATQI AKTI (REPORTLAB)
+# ==============================================================================
+@login_required
+def download_receipt_pdf_view(request, listing_id):
+    """Ödənilmiş sifariş üçün rəsmi FireSale PDF Alqı-Satqı Qəbzi yaradır."""
+    import io
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+
+    product = get_object_or_404(Listing.objects.select_related('creator', 'winner'), pk=listing_id)
+    auction_result = get_object_or_404(AuctionResult, listing=product)
+    if request.user not in [product.winner, product.creator] and not request.user.is_admin_user:
+        messages.error(request, "Bu qəbzi yükləmək üçün icazəniz yoxdur.")
+        return redirect("index")
+
+    delivery = getattr(auction_result, 'delivery', None)
+
+    def ascii_safe(text):
+        repl = {
+            'ə': 'e', 'Ə': 'E', 'ğ': 'g', 'Ğ': 'G', 'ı': 'i', 'İ': 'I',
+            'ö': 'o', 'Ö': 'O', 'ü': 'u', 'Ü': 'U', 'ş': 's', 'Ş': 'S',
+            'ç': 'c', 'Ç': 'C', '₼': 'AZN',
+        }
+        s = str(text or '')
+        for k, v in repl.items():
+            s = s.replace(k, v)
+        return s.encode('ascii', 'ignore').decode('ascii')
+
+    buf = io.BytesIO()
+    p = canvas.Canvas(buf, pagesize=A4)
+    width, height = A4
+
+    # Header band
+    p.setFillColorRGB(0.06, 0.09, 0.16)
+    p.rect(0, height - 95, width, 95, fill=True, stroke=False)
+    p.setFillColorRGB(1, 0.42, 0)
+    p.setFont("Helvetica-Bold", 24)
+    p.drawString(45, height - 52, "FireSale")
+    p.setFillColorRGB(1, 1, 1)
+    p.setFont("Helvetica", 11)
+    p.drawString(45, height - 74, "Resmi Elektron Alqi-Satqi Qebzi ve Escrow Akti (firesale.az)")
+    p.setFont("Helvetica-Bold", 11)
+    p.drawRightString(width - 45, height - 55, f"Sifaris #FS-{auction_result.id:05d}")
+    p.setFont("Helvetica", 9)
+    p.drawRightString(width - 45, height - 72, f"Tarix: {(auction_result.paid_at or timezone.now()).strftime('%d.%m.%Y %H:%M')}")
+
+    y = height - 135
+    p.setFillColorRGB(0.1, 0.1, 0.1)
+    p.setFont("Helvetica-Bold", 13)
+    p.drawString(45, y, "1. Mehsul ve Teref Melumatlari")
+    y -= 24
+    p.setFont("Helvetica", 11)
+    rows = [
+        ("Mehsulun adi:", ascii_safe(product.title)),
+        ("Satici / Qalereya:", ascii_safe(product.gallery_name or product.seller_name or product.creator.username)),
+        ("Alici (Qalib):", ascii_safe(product.winner.get_full_name() or product.winner.username) if product.winner else "-"),
+        ("Odenis Statusu:", ascii_safe(auction_result.get_payment_status_display())),
+        ("Catdirilma Unvani:", ascii_safe(f"{auction_result.delivery_city or ''}, {auction_result.delivery_address or ''} ({auction_result.delivery_phone or ''})")),
+    ]
+    for label, val in rows:
+        p.setFont("Helvetica-Bold", 10)
+        p.drawString(50, y, label)
+        p.setFont("Helvetica", 10)
+        p.drawString(185, y, val[:72])
+        y -= 20
+
+    y -= 15
+    p.setFont("Helvetica-Bold", 13)
+    p.drawString(45, y, "2. Maliyye, Komissiya ve Catdirilma")
+    y -= 24
+    price = auction_result.winning_bid.amount if auction_result.winning_bid else product.starting_bid
+    fee = delivery.delivery_fee if delivery else Decimal("0.00")
+    total = price + fee
+    commission = delivery.commission_amount if (delivery and delivery.commission_amount) else (price * Decimal("0.05")).quantize(Decimal("0.01"))
+    fin_rows = [
+        ("Mehsul Qiymeti:", f"{price} AZN"),
+        ("Kuryer / Karqo Haqqi:", f"{fee} AZN"),
+        ("Yekun Odenilen Mebleg:", f"{total} AZN"),
+        ("FireSale Komissiyasi (5%):", f"{commission} AZN"),
+        ("Escrow Statusu:", "Saticiya kocurulub" if (delivery and delivery.escrow_released) else ("Aliciya geri qaytarilib" if (delivery and delivery.escrow_refunded) else "Platforma Escrow hesabinda qorunur")),
+        ("Izleme Kodu:", ascii_safe(delivery.tracking_code if (delivery and delivery.tracking_code) else "Anbara catdiqda teyin edilecek")),
+        ("Dasiyici / Kuryer:", ascii_safe(delivery.get_carrier_display() if (delivery and delivery.carrier) else "FireSale Anbar Catdirilma")),
+    ]
+    for label, val in fin_rows:
+        p.setFont("Helvetica-Bold", 10)
+        p.drawString(50, y, label)
+        p.setFont("Helvetica", 10)
+        p.drawString(215, y, val)
+        y -= 20
+
+    y -= 30
+    p.setStrokeColorRGB(0.85, 0.85, 0.85)
+    p.line(45, y, width - 45, y)
+    y -= 20
+    p.setFont("Helvetica-Oblique", 9)
+    p.setFillColorRGB(0.4, 0.4, 0.4)
+    p.drawString(45, y, "Bu sened FireSale (firesale.az) platformasi terefinden avtomatik elektron qaydada yaradilmisdir.")
+
+    p.showPage()
+    p.save()
+    buf.seek(0)
+    response = HttpResponse(buf.getvalue(), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="FireSale_Qebz_{auction_result.id}.pdf"'
+    return response
+
+
+# ==============================================================================
+# 3. ALICI-SATICI DAXİLİ MESAJLAŞMA (CHAT)
+# ==============================================================================
+@login_required
+def messages_inbox_view(request):
+    """İstifadəçinin bütün daxili mesajlaşma (Chat) söhbətləri."""
+    user = request.user
+    msgs = DirectMessage.objects.filter(Q(sender=user) | Q(recipient=user)).select_related('sender', 'recipient', 'listing').order_by('-created_at')
+    peers = []
+    seen = set()
+    for m in msgs:
+        other = m.recipient if m.sender_id == user.id else m.sender
+        if other.id not in seen:
+            seen.add(other.id)
+            unread = DirectMessage.objects.filter(sender=other, recipient=user, is_read=False).count()
+            peers.append({"user": other, "last_msg": m, "unread": unread})
+
+    return render(request, "auctions/messages_chat.html", {
+        "peers": peers,
+        "active_peer": None,
+        "thread_messages": [],
+    })
+
+
+@login_required
+def messages_thread_view(request, username):
+    """Konkret satıcı / alıcı ilə canlı mesajlaşma səhifəsi."""
+    user = request.user
+    other = get_object_or_404(User, username=username)
+    listing_id = request.GET.get("listing") or request.POST.get("listing_id")
+    linked_listing = Listing.objects.filter(pk=listing_id).first() if listing_id else None
+
+    if request.method == "POST":
+        body = request.POST.get("body", "").strip()
+        if body and other != user:
+            DirectMessage.objects.create(
+                sender=user,
+                recipient=other,
+                listing=linked_listing,
+                body=body,
+            )
+            Notification.objects.create(
+                recipient=other,
+                sender=user,
+                notification_type='comment',
+                title=f"Yeni mesaj: {user.username}",
+                message=body[:120],
+                listing=linked_listing,
+            )
+        return redirect("messages_thread", username=other.username)
+
+    # Oxunmamışları oxunmuş kimi işarələ
+    DirectMessage.objects.filter(sender=other, recipient=user, is_read=False).update(is_read=True)
+
+    thread_messages = DirectMessage.objects.filter(
+        Q(sender=user, recipient=other) | Q(sender=other, recipient=user)
+    ).select_related('sender', 'recipient', 'listing').order_by('created_at')
+
+    msgs = DirectMessage.objects.filter(Q(sender=user) | Q(recipient=user)).select_related('sender', 'recipient').order_by('-created_at')
+    peers = []
+    seen = set()
+    for m in msgs:
+        p_user = m.recipient if m.sender_id == user.id else m.sender
+        if p_user.id not in seen:
+            seen.add(p_user.id)
+            unread = DirectMessage.objects.filter(sender=p_user, recipient=user, is_read=False).count()
+            peers.append({"user": p_user, "last_msg": m, "unread": unread})
+    if other.id not in seen and other.id != user.id:
+        peers.insert(0, {"user": other, "last_msg": None, "unread": 0})
+
+    return render(request, "auctions/messages_chat.html", {
+        "peers": peers,
+        "active_peer": other,
+        "thread_messages": thread_messages,
+        "linked_listing": linked_listing,
+    })
+
+
+# ==============================================================================
+# 4. ADMİN ANALİTİKA & MALİYYƏ GƏLİR DASHBOARD-U
+# ==============================================================================
+@login_required
+def admin_analytics_view(request):
+    """Adminlər üçün FireSale Biznes, Gəlir (Komissiya + VIP + Abunəlik) və Hərrac Analitikası."""
+    if not request.user.is_admin_user:
+        messages.error(request, "Bu bölməyə daxil olmaq üçün Administrator icazəniz olmalıdır.")
+        return redirect("index")
+
+    commission_revenue = Delivery.objects.filter(escrow_released=True).aggregate(Sum('commission_amount'))['commission_amount__sum'] or Decimal('0.00')
+    vip_revenue = abs(WalletTransaction.objects.filter(transaction_type='VIP_PROMOTION', status='SUCCESS').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00'))
+    sub_revenue = abs(WalletTransaction.objects.filter(transaction_type='SUBSCRIPTION', status='SUCCESS').aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00'))
+    delivery_fee_revenue = Delivery.objects.filter(escrow_refunded=False).aggregate(Sum('delivery_fee'))['delivery_fee__sum'] or Decimal('0.00')
+    total_platform_revenue = commission_revenue + vip_revenue + sub_revenue + delivery_fee_revenue
+
+    total_gmv = AuctionResult.objects.filter(payment_status='PAID').aggregate(Sum('winning_bid__amount'))['winning_bid__amount__sum'] or Decimal('0.00')
+    total_users = User.objects.count()
+    total_listings = Listing.objects.count()
+    active_listings = Listing.objects.filter(is_active=True).count()
+    auto_gallery_count = Listing.objects.filter(Q(is_auto_gallery=True) | Q(category='vehicles')).count()
+    vip_listings_count = Listing.objects.filter(is_vip=True, is_active=True).count()
+    total_bids = Bid.objects.count()
+
+    top_listings = Listing.objects.annotate(num_bids=Count('bids')).select_related('creator').order_by('-num_bids', '-created_at')[:6]
+    cat_map = dict(Listing.CATEGORY_CHOICES)
+    cat_stats = [
+        {"label": cat_map.get(row['category'], 'Digər'), "count": row['c']}
+        for row in Listing.objects.values('category').annotate(c=Count('id')).order_by('-c')
+    ]
+
+    return render(request, "auctions/admin_analytics.html", {
+        "commission_revenue": commission_revenue,
+        "vip_revenue": vip_revenue,
+        "sub_revenue": sub_revenue,
+        "delivery_fee_revenue": delivery_fee_revenue,
+        "total_platform_revenue": total_platform_revenue,
+        "total_gmv": total_gmv,
+        "total_users": total_users,
+        "total_listings": total_listings,
+        "active_listings": active_listings,
+        "auto_gallery_count": auto_gallery_count,
+        "vip_listings_count": vip_listings_count,
+        "total_bids": total_bids,
+        "top_listings": top_listings,
+        "cat_stats": cat_stats,
+    })

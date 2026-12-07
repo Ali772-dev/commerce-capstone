@@ -190,6 +190,7 @@ class Listing(models.Model):
     title = models.CharField(max_length=128, verbose_name="Məhsulun adı")
     description = models.TextField(verbose_name="Ətraflı təsvir")
     starting_bid = models.DecimalField(max_digits=12, decimal_places=2, verbose_name="Başlanğıc qiymət (AZN)")
+    buy_now_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name="İndi Al qiyməti (AZN - İstəyə görə)")
     min_increment = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('1.00'), verbose_name="Minimum artım addımı (AZN)")
     image = models.ImageField(upload_to='images/', blank=True, null=True, verbose_name="Əsas şəkil")
     image_url = models.URLField(max_length=500, blank=True, null=True, verbose_name="Şəkil URL")
@@ -788,3 +789,21 @@ class Review(models.Model):
 
     def __str__(self):
         return f"{self.reviewer.username} -> {self.seller.username} ({self.rating}★)"
+
+
+class DirectMessage(models.Model):
+    """Alıcı və Satıcı / Avto Qalereya arasında daxili mesajlaşma (Chat)."""
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sent_messages', verbose_name="Göndərən")
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='received_messages', verbose_name="Qəbul edən")
+    listing = models.ForeignKey(Listing, on_delete=models.SET_NULL, null=True, blank=True, related_name='direct_messages', verbose_name="Əlaqəli elan")
+    body = models.TextField(verbose_name="Mesaj")
+    is_read = models.BooleanField(default=False, verbose_name="Oxunub")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Tarix")
+
+    class Meta:
+        ordering = ['created_at']
+        verbose_name = "Daxili Mesaj"
+        verbose_name_plural = "Daxili Mesajlar"
+
+    def __str__(self):
+        return f"{self.sender.username} -> {self.recipient.username}: {self.body[:30]}"

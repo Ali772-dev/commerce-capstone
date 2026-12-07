@@ -1,0 +1,157 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}Admin Analitika və Maliyyə Gəliri | FireSale{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-dark mb-1">
+                <i class="bi bi-graph-up-arrow text-primary me-2"></i>FireSale Biznes Analitika &amp; Maliyyə Paneli
+            </h1>
+            <p class="text-muted small mb-0">Komissiya (5%), VIP Reklam, Aylıq Abunəlik və Çatdırılma gəlirlərinin canlı statistikası</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'admin_deliveries' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-truck me-1"></i> Anbar &amp; Çatdırılma
+            </a>
+            <a href="/admin" target="_blank" class="btn btn-dark btn-sm rounded-pill px-3">
+                <i class="bi bi-gear-fill me-1"></i> Django Admin
+            </a>
+        </div>
+    </div>
+
+    <!-- Revenue KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 text-white h-100" style="background: linear-gradient(135deg, #0f172a, #1e3a8a);">
+                <div class="small text-white-50">Ümumi Platforma Gəliri</div>
+                <div class="display-6 fw-bold my-1">{{ total_platform_revenue }} ₼</div>
+                <div class="small text-info">Komissiya + VIP + Abunəlik + Kuryer</div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 border-start border-4 border-danger">
+                <div class="small text-muted">5% Satış Komissiyası</div>
+                <div class="fs-2 fw-bold text-danger my-1">{{ commission_revenue }} ₼</div>
+                <div class="small text-muted">Ümumi GMV: {{ total_gmv }} ₼</div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 border-start border-4 border-warning">
+                <div class="small text-muted">VIP Reklam Gəliri</div>
+                <div class="fs-2 fw-bold text-warning my-1">{{ vip_revenue }} ₼</div>
+                <div class="small text-muted">Aktiv VIP elanlar: {{ vip_listings_count }}</div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 border-start border-4 border-success">
+                <div class="small text-muted">Abunəlik &amp; Çatdırılma</div>
+                <div class="fs-2 fw-bold text-success my-1">{{ sub_revenue }} ₼ / {{ delivery_fee_revenue }} ₼</div>
+                <div class="small text-muted">Aylıq paketlər / Kuryer haqqı</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Platform Activity Summary -->
+    <div class="row g-3 mb-4 text-center">
+        <div class="col-6 col-md-3">
+            <div class="p-3 rounded-4 bg-white border shadow-sm">
+                <div class="fs-4 fw-bold text-dark">{{ total_users }}</div>
+                <div class="small text-muted">İstifadəçilər &amp; Salonlar</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-3 rounded-4 bg-white border shadow-sm">
+                <div class="fs-4 fw-bold text-primary">{{ active_listings }} / {{ total_listings }}</div>
+                <div class="small text-muted">Aktiv / Ümumi Elan</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-3 rounded-4 bg-white border shadow-sm">
+                <div class="fs-4 fw-bold text-warning">{{ auto_gallery_count }}</div>
+                <div class="small text-muted">Avto Qalereya Maşınları</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-3 rounded-4 bg-white border shadow-sm">
+                <div class="fs-4 fw-bold text-success">{{ total_bids }}</div>
+                <div class="small text-muted">Ümumi Təklif (Bid) Sayı</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts + Top Listings -->
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h6 class="fw-bold text-dark mb-3">
+                    <i class="bi bi-pie-chart-fill text-primary me-2"></i>Kateqoriyalar üzrə Elan Bölgüsü
+                </h6>
+                <canvas id="categoryChart" height="240"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h6 class="fw-bold text-dark mb-3">
+                    <i class="bi bi-fire text-danger me-2"></i>Ən Çox Təklif Alan Hərraclar
+                </h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Məhsul</th>
+                                <th>Satıcı / Salon</th>
+                                <th>Təklif</th>
+                                <th class="text-end">Cari Qiymət</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in top_listings %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'listing' item.id %}" class="fw-semibold text-dark text-decoration-none">
+                                        {% if item.is_vip_active %}<span class="badge bg-warning text-dark me-1">VIP</span>{% endif %}
+                                        {{ item.title|truncatechars:32 }}
+                                    </a>
+                                </td>
+                                <td class="text-muted">{{ item.gallery_name|default:item.creator.username }}</td>
+                                <td><span class="badge bg-primary-subtle text-primary rounded-pill">{{ item.num_bids }} bid</span></td>
+                                <td class="text-end fw-bold text-success">{{ item.current_bid }} ₼</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        const ctx = document.getElementById('categoryChart');
+        if (!ctx) return;
+        const labels = [{% for c in cat_stats %}"{{ c.label|escapejs }}",{% endfor %}];
+        const counts = [{% for c in cat_stats %}{{ c.count }},{% endfor %}];
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: counts,
+                    backgroundColor: ['#ff5722', '#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#64748b'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    })();
+</script>
+{% endblock %}

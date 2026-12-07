@@ -10,7 +10,8 @@ class CreateListingForm(forms.ModelForm):
         fields = [
             'title', 
             'description', 
-            'starting_bid', 
+            'starting_bid',
+            'buy_now_price',
             'min_increment',
             'deposit_percentage',
             'image', 
@@ -44,6 +45,12 @@ class CreateListingForm(forms.ModelForm):
                 'step': '0.50',
                 'min': '0.50',
                 'required': True
+            }),
+            'buy_now_price': forms.NumberInput(attrs={
+                'placeholder': 'İstəyə görə (məs: 1500.00)',
+                'class': 'form-control',
+                'step': '1.00',
+                'min': '1.00'
             }),
             'min_increment': forms.NumberInput(attrs={
                 'placeholder': '1.00',
@@ -111,6 +118,7 @@ class CreateListingForm(forms.ModelForm):
             'title': 'Məhsulun Başlığı',
             'description': 'Məhsul Haqqında Təsvir',
             'starting_bid': 'Başlanğıc Qiymət (₼ AZN)',
+            'buy_now_price': 'İndi Al Qiyməti — Buy It Now (₼ AZN, İstəyə görə)',
             'min_increment': 'Minimum Artım Addımı (₼ AZN - BR-4)',
             'deposit_percentage': 'Tələb Olunan Beh / Depozit Faizi (%)',
             'image': 'Əsas Şəkil',

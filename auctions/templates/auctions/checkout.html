@@ -296,8 +296,11 @@
                 {% endif %}
 
                 <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <a href="{% url 'download_receipt_pdf' product.id %}" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm">
+                        <i class="bi bi-file-earmark-pdf-fill me-1"></i> Rəsmi PDF Qəbz Yüklə
+                    </a>
                     <button onclick="window.print()" class="btn btn-outline-dark rounded-pill px-4">
-                        <i class="bi bi-printer me-1"></i> Qəbzi Çap Et
+                        <i class="bi bi-printer me-1"></i> Çap Et
                     </button>
                     <a href="{% url 'listing' product.id %}" class="btn btn-outline-primary rounded-pill px-4">
                         <i class="bi bi-arrow-left me-1"></i> Hərraca Qayıt

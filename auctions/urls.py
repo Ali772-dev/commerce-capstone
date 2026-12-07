@@ -20,6 +20,10 @@ urlpatterns = [
     path("legal/", views.legal_view, name="legal"),
     path("listing/<int:listing_id>/vip/", views.promote_vip_view, name="promote_vip"),
     path("listing/<int:listing_id>/review/", views.submit_review_view, name="submit_review"),
+    path("listing/<int:listing_id>/buy-now/", views.buy_now_view, name="buy_now"),
+    path("checkout/<int:listing_id>/receipt.pdf", views.download_receipt_pdf_view, name="download_receipt_pdf"),
+    path("messages/", views.messages_inbox_view, name="messages_inbox"),
+    path("messages/<str:username>/", views.messages_thread_view, name="messages_thread"),
     
     # Profile & Social
     path("profile/", views.profile_view, name="my_profile"),
@@ -41,6 +45,7 @@ urlpatterns = [
     path("report/listing/<int:listing_id>/", views.report_issue, name="report_listing"),
     path("manage/reports/", views.admin_reports_view, name="admin_reports"),
     path("manage/deliveries/", views.admin_deliveries_view, name="admin_deliveries"),
+    path("manage/analytics/", views.admin_analytics_view, name="admin_analytics"),
 
     # Admin actions (FT-7)
     path("manage/toggle-user/<int:user_id>/", views.toggle_user_status, name="toggle_user_status"),
