@@ -1,4 +1,4 @@
-from .models import Notification
+from .models import Notification, Listing
 from .translations import SUPPORTED_LANGUAGES, SUPPORTED_LANG_CODES, TRANSLATIONS
 
 
@@ -13,6 +13,7 @@ def notifications_processor(request):
         'current_lang': lang,
         'current_lang_obj': current_lang_obj,
         'supported_languages': SUPPORTED_LANGUAGES,
+        'nav_categories': Listing.CATEGORY_CHOICES,
         't': TRANSLATIONS.get(lang, TRANSLATIONS['az']),
         'unread_notifications_count': 0,
         'latest_notifications': [],

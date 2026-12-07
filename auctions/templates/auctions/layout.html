@@ -66,19 +66,51 @@
 
             <div class="collapse navbar-collapse" id="navbarMain">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1">
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}" href="{% url 'index' %}">
+                    <!-- Clean Hover Dropdown: Hərraclar + Kateqoriyalar + Arxiv + İstifadəçilər -->
+                    <li class="nav-item dropdown nav-hover-dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.resolver_match.url_name in 'index,categories,archive,users_search' %}active{% endif %}"
+                           href="{% url 'index' %}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-grid-fill"></i> {{ t.nav_auctions }}
                         </a>
+                        <ul class="dropdown-menu shadow-lg border-0 p-2 mt-0" style="border-radius: 14px; min-width: 235px;">
+                            <li>
+                                <a class="dropdown-item rounded py-2 small fw-bold" href="{% url 'index' %}">
+                                    <i class="bi bi-lightning-charge-fill text-warning me-2"></i> Bütün Canlı Hərraclar
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li class="px-3 py-1 text-muted fw-bold text-uppercase" style="font-size: 0.68rem;">
+                                {{ t.nav_categories }}
+                            </li>
+                            {% for code, name in nav_categories %}
+                            <li>
+                                <a class="dropdown-item rounded py-1 small" href="{% url 'index' %}?category={{ code }}">
+                                    <i class="bi bi-tag text-primary me-2"></i> {{ name }}
+                                </a>
+                            </li>
+                            {% endfor %}
+                            <li>
+                                <a class="dropdown-item rounded py-1 small text-primary fw-semibold" href="{% url 'categories' %}">
+                                    <i class="bi bi-grid me-2"></i> Bütün Kateqoriyalar &rarr;
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li>
+                                <a class="dropdown-item rounded py-1 small" href="{% url 'archive' %}">
+                                    <i class="bi bi-archive-fill text-success me-2"></i> {{ t.nav_archive }}
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item rounded py-1 small" href="{% url 'users_search' %}">
+                                    <i class="bi bi-people-fill text-secondary me-2"></i> {{ t.nav_users }}
+                                </a>
+                            </li>
+                        </ul>
                     </li>
+
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'auto_galleries' %}active{% endif %}" href="{% url 'auto_galleries' %}">
                             <i class="bi bi-car-front-fill text-warning"></i> {{ t.nav_auto_galleries }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'archive' %}active{% endif %}" href="{% url 'archive' %}">
-                            <i class="bi bi-archive-fill text-success"></i> {{ t.nav_archive }}
                         </a>
                     </li>
                     <li class="nav-item">
@@ -86,37 +118,19 @@
                             <i class="bi bi-gem text-primary"></i> {{ t.nav_plans }}
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'categories' %}active{% endif %}" href="{% url 'categories' %}">
-                            <i class="bi bi-tags-fill"></i> {{ t.nav_categories }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'users_search' %}active{% endif %}" href="{% url 'users_search' %}">
-                            <i class="bi bi-people-fill"></i> {{ t.nav_users }}
-                        </a>
-                    </li>
 
                     {% if user.is_authenticated %}
                         <li class="nav-item">
-                            <a class="nav-link {% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}" href="{% url 'watchlist' %}">
-                                <i class="bi bi-bookmark-heart-fill"></i> {{ t.nav_watchlist }}
-                                {% if request.session.watchlist_count %}
-                                    <span class="nav-pill-badge ms-1">{{ request.session.watchlist_count }}</span>
-                                {% endif %}
-                            </a>
-                        </li>
-                        <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'create' %}active{% endif %}" href="{% url 'create' %}">
-                                <i class="bi bi-plus-circle-fill"></i> {{ t.nav_create }}
+                                <i class="bi bi-plus-circle-fill text-success"></i> {{ t.nav_create }}
                             </a>
                         </li>
                         {% if user.is_admin_user %}
-                        <li class="nav-item dropdown">
+                        <li class="nav-item dropdown nav-hover-dropdown">
                             <a class="nav-link dropdown-toggle text-danger fw-bold" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-shield-lock-fill"></i> Admin Panel
+                                <i class="bi bi-shield-lock-fill"></i> Admin
                             </a>
-                            <ul class="dropdown-menu shadow border-0 p-1 mt-1" style="border-radius: 12px; min-width: 220px;">
+                            <ul class="dropdown-menu shadow border-0 p-1 mt-0" style="border-radius: 12px; min-width: 220px;">
                                 <li>
                                     <a class="dropdown-item rounded py-2 small fw-semibold text-success" href="{% url 'admin_analytics' %}">
                                         <i class="bi bi-graph-up-arrow me-2"></i> Analitika &amp; Gəlir Paneli
@@ -221,9 +235,13 @@
                         <div class="dropdown">
                             <button class="btn p-0 border-0 shadow-none d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <div class="user-badge-chip">
-                                    <span class="user-avatar-placeholder">
-                                        {{ user.username|make_list|first|upper }}
-                                    </span>
+                                    {% if user.avatar %}
+                                        <img src="{{ user.avatar.url }}" alt="{{ user.username }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;">
+                                    {% else %}
+                                        <span class="user-avatar-placeholder">
+                                            {{ user.username|make_list|first|upper }}
+                                        </span>
+                                    {% endif %}
                                     <span>{{ user.username }}</span>
                                     <i class="bi bi-chevron-down small text-muted"></i>
                                 </div>

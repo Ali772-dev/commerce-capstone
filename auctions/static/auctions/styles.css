@@ -1413,3 +1413,10 @@ html, body {
     background-color: var(--primary-light);
     color: var(--primary);
 }
+
+
+@media (min-width: 992px) {
+    .nav-hover-dropdown:hover > .dropdown-menu {
+        display: block;
+    }
+}

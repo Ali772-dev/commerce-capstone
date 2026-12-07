@@ -981,10 +981,10 @@ def profile_view(request, username=None):
     profile_form = None
     if is_self:
         if request.method == "POST" and "update_profile" in request.POST:
-            profile_form = UserProfileForm(request.POST, instance=request.user)
+            profile_form = UserProfileForm(request.POST, request.FILES, instance=request.user)
             if profile_form.is_valid():
                 profile_form.save()
-                messages.success(request, "Profil məlumatlarınız və əlaqə nömrəniz uğurla yeniləndi (FT-9)!")
+                messages.success(request, "Profil şəkliniz, görünüşünüz və məlumatlarınız uğurla yeniləndi!")
                 return redirect("my_profile")
         else:
             profile_form = UserProfileForm(instance=request.user)

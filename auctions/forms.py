@@ -180,11 +180,17 @@ class UserProfileForm(forms.ModelForm):
     class Meta:
         model = User
         fields = [
+            'avatar', 'bio', 'cover_theme', 'instagram_url', 'whatsapp_number',
             'first_name', 'last_name', 'email', 'phone',
             'fin_code', 'id_card_number', 'birth_date',
             'city', 'address', 'postal_code'
         ]
         widgets = {
+            'avatar': forms.ClearableFileInput(attrs={'class': 'form-control form-control-sm', 'accept': 'image/*'}),
+            'bio': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Özünüz, mağazanız və ya avto qalereyanız haqqında qısa məlumat...'}),
+            'cover_theme': forms.Select(attrs={'class': 'form-select'}),
+            'instagram_url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://instagram.com/hesabiniz'}),
+            'whatsapp_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+994 50 123 45 67'}),
             'first_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Adınız'}),
             'last_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Soyadınız'}),
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'elektron@poct.az'}),
@@ -197,6 +203,11 @@ class UserProfileForm(forms.ModelForm):
             'postal_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'AZ1000'}),
         }
         labels = {
+            'avatar': 'Profil Şəkli (Avatar)',
+            'bio': 'Haqqında (Bio)',
+            'cover_theme': 'Profil Banner Rəngi',
+            'instagram_url': 'Instagram Linki',
+            'whatsapp_number': 'WhatsApp Nömrəsi',
             'first_name': 'Ad',
             'last_name': 'Soyad',
             'email': 'E-poçt Ünvanı',

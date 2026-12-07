@@ -32,6 +32,31 @@ class User(AbstractUser):
     address = models.TextField(blank=True, null=True, verbose_name="Dəqiq çatdırılma ünvanı")
     postal_code = models.CharField(max_length=10, blank=True, null=True, verbose_name="Poçt indeksi")
 
+    # Profil Özəlləşdirmə (Avatar, Bio, Banner Teması, Sosial)
+    COVER_THEME_CHOICES = [
+        ('fire', 'FireSale Alovlu (Narıncı-Qırmızı)'),
+        ('midnight', 'Gecə Göyü (Midnight Blue)'),
+        ('emerald', 'Zümrüd Yaşıl (Emerald)'),
+        ('royal', 'Kral Bənövşəyi (Royal Purple)'),
+        ('carbon', 'Karbon Qara (Premium Black)'),
+    ]
+    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True, verbose_name="Profil şəkli")
+    bio = models.TextField(max_length=400, blank=True, null=True, verbose_name="Haqqında (Bio)")
+    cover_theme = models.CharField(max_length=32, choices=COVER_THEME_CHOICES, default='fire', verbose_name="Profil Banner Teması")
+    instagram_url = models.URLField(blank=True, null=True, verbose_name="Instagram linki")
+    whatsapp_number = models.CharField(max_length=20, blank=True, null=True, verbose_name="WhatsApp nömrəsi")
+
+    @property
+    def cover_gradient(self):
+        gradients = {
+            'fire': 'linear-gradient(135deg, #0f172a 0%, #9a3412 55%, #ff5722 100%)',
+            'midnight': 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #3b82f6 100%)',
+            'emerald': 'linear-gradient(135deg, #064e3b 0%, #047857 55%, #10b981 100%)',
+            'royal': 'linear-gradient(135deg, #1e1b4b 0%, #4c1d95 55%, #7c3aed 100%)',
+            'carbon': 'linear-gradient(135deg, #09090b 0%, #27272a 55%, #52525b 100%)',
+        }
+        return gradients.get(self.cover_theme, gradients['fire'])
+
     # Qaydalar və Müqavilələrin Təsdiqlənməsi (Terms & Agreement)
     terms_accepted = models.BooleanField(default=False, verbose_name="Müqavilə və qaydaları qəbul edib")
     terms_accepted_at = models.DateTimeField(null=True, blank=True, verbose_name="Müqavilənin təsdiqlənmə vaxtı")
