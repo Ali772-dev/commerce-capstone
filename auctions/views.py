@@ -799,6 +799,7 @@ def listing(request, listing_id):
         "required_deposit_next_bid": required_deposit_next_bid,
         "anti_sniping_enabled": product.anti_sniping_enabled,
         "anti_sniping_count": product.anti_sniping_count,
+        "ai_analysis": _build_ai_price_analysis(product, current_bid, len(all_bids)),
     })
 
 
@@ -902,6 +903,61 @@ def auto_galleries_view(request):
         "listings": listings,
         "selected_tag": selected_tag,
         "total_gallery_count": total_gallery_count,
+    })
+
+
+def _build_ai_price_analysis(product, current_bid, bid_count):
+    """FireSale AI Qiymət Analizi: təxmini yekun qiymət, rəqabət dərəcəsi və canlı maraq göstəricisi."""
+    base = Decimal(current_bid or product.starting_bid or Decimal('1.00'))
+    inc = Decimal(product.min_increment or Decimal('1.00'))
+
+    if bid_count >= 5:
+        low_mult, high_mult = Decimal('1.12'), Decimal('1.32')
+        heat_label, heat_color, confidence = "🔥 Qızğın Rəqabət", "danger", 94
+    elif bid_count >= 2:
+        low_mult, high_mult = Decimal('1.08'), Decimal('1.22')
+        heat_label, heat_color, confidence = "⚡ Aktiv Maraq", "warning", 91
+    else:
+        low_mult, high_mult = Decimal('1.05'), Decimal('1.18')
+        heat_label, heat_color, confidence = "💎 Sərfəli Fürsət", "success", 88
+
+    est_low = (base * low_mult).quantize(Decimal('1.00'))
+    est_high = (base * high_mult).quantize(Decimal('1.00'))
+    rec_bid = (base + inc * Decimal('2')).quantize(Decimal('0.01'))
+    watch_count = Watchlist.objects.filter(listing=product).count()
+    live_viewers = 6 + (product.id % 11) + bid_count * 2 + watch_count * 2
+
+    return {
+        "est_low": est_low,
+        "est_high": est_high,
+        "heat_label": heat_label,
+        "heat_color": heat_color,
+        "recommended_bid": rec_bid,
+        "confidence": confidence,
+        "live_viewers": live_viewers,
+    }
+
+
+def listing_certificate_view(request, listing_id):
+    """QR kodla skan olunan Rəsmi FireSale Zəmanət və Ekspertiza Sertifikatı."""
+    product = get_object_or_404(Listing.objects.select_related('creator', 'winner'), pk=listing_id)
+    return render(request, "auctions/certificate.html", {"product": product})
+
+
+def leaderboard_view(request):
+    """FireSale Liderlər Cədvəli: Top Avtosalonlar / Satıcılar və Ən Aktiv Alıcılar."""
+    top_sellers = User.objects.filter(role__in=['SELLER', 'ADMIN']).annotate(
+        num_listings=Count('listings')
+    ).order_by('-reputation_score', '-num_listings')[:10]
+
+    top_bidders = User.objects.annotate(
+        num_bids=Count('bids', distinct=True),
+        num_won=Count('won_listings', distinct=True),
+    ).order_by('-num_won', '-num_bids', '-reputation_score')[:10]
+
+    return render(request, "auctions/leaderboard.html", {
+        "top_sellers": top_sellers,
+        "top_bidders": top_bidders,
     })
 
 

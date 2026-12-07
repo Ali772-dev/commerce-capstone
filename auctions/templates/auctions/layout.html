@@ -101,6 +101,11 @@
                                 </a>
                             </li>
                             <li>
+                                <a class="dropdown-item rounded py-1 small" href="{% url 'leaderboard' %}">
+                                    <i class="bi bi-trophy-fill text-warning me-2"></i> Liderlər Cədvəli
+                                </a>
+                            </li>
+                            <li>
                                 <a class="dropdown-item rounded py-1 small" href="{% url 'users_search' %}">
                                     <i class="bi bi-people-fill text-secondary me-2"></i> {{ t.nav_users }}
                                 </a>
@@ -328,6 +333,22 @@
             </div>
         </div>
     </nav>
+
+    <!-- Canlı Hərrac Lenti (Live Bid Ticker) -->
+    {% if live_ticker_bids %}
+    <div class="fs-live-ticker" data-no-translate>
+        <div class="fs-ticker-track">
+            {% for b in live_ticker_bids %}
+                <a href="{% url 'listing' b.listing.id %}" class="fs-ticker-item">
+                    <span class="badge bg-danger rounded-pill me-1" style="font-size: 0.62rem;">CANLI</span>
+                    <strong>{{ b.listing.title|truncatechars:28 }}</strong>
+                    <span class="text-warning fw-bold ms-1">{{ b.amount }} ₼</span>
+                    <span class="text-white-50 ms-1">({{ b.bidder.username }})</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Main Content Area -->
     <main class="main-content">

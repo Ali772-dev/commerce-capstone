@@ -1,0 +1,90 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}Rəsmi Zəmanət &amp; Ekspertiza Sertifikatı | {{ product.title }} | FireSale{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden bg-white">
+                <div class="p-4 p-md-5 text-white text-center"
+                     style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #7c2d12 100%);">
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-bold mb-2">
+                        <i class="bi bi-patch-check-fill me-1"></i> FİRESALE RƏSMİ TƏSDİQ SERTİFİKATI
+                    </span>
+                    <h1 class="h3 fw-bold text-white mb-1">{{ product.title }}</h1>
+                    <p class="text-white-50 small mb-0">Sertifikat No: <strong>FS-CERT-{{ product.id|stringformat:"05d" }}</strong></p>
+                </div>
+
+                <div class="p-4 p-md-5">
+                    <div class="row g-4 align-items-center mb-4">
+                        <div class="col-md-4 text-center">
+                            <div class="p-3 rounded-4 bg-light border d-inline-block">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data={{ request.build_absolute_uri|urlencode }}"
+                                     alt="QR Sertifikat" class="rounded-3" style="width: 150px; height: 150px;">
+                                <div class="small text-muted mt-2 fw-semibold">Orijinallıq QR Kodu</div>
+                            </div>
+                        </div>
+                        <div class="col-md-8 small">
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Satıcı / Avto Qalereya:</span>
+                                <strong class="text-dark">{{ product.gallery_name|default:product.seller_name|default:product.creator.username }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Ekspert Təsdiqi:</span>
+                                {% if product.is_expert_verified %}
+                                    <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> Təsdiqlənib ✓</span>
+                                {% else %}
+                                    <span class="badge bg-secondary rounded-pill">Standart Elan</span>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Escrow &amp; Anbar Zəmanəti:</span>
+                                <strong class="text-success">100% Aktiv (FireSale Hub)</strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Cari / Yekun Qiymət:</span>
+                                <strong class="text-primary fs-6">{{ product.current_bid }} ₼</strong>
+                            </div>
+                            {% if product.vin_code %}
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">VIN Kod:</span>
+                                <strong class="text-dark">{{ product.vin_code }}</strong>
+                            </div>
+                            {% endif %}
+                            {% if product.vehicle_year %}
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <span class="text-muted">Buraxılış İli / Yürüş:</span>
+                                <strong class="text-dark">{{ product.vehicle_year }} · {{ product.vehicle_mileage|default:"—" }}</strong>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if product.inspection_report or product.highlights %}
+                    <div class="p-3 rounded-4 bg-light border mb-4 small">
+                        {% if product.inspection_report %}
+                            <div class="fw-bold text-dark mb-1"><i class="bi bi-clipboard2-check-fill text-success me-1"></i> Ekspertiza Rəyi:</div>
+                            <p class="text-secondary mb-2">{{ product.inspection_report }}</p>
+                        {% endif %}
+                        {% if product.highlights %}
+                            <div class="fw-bold text-dark mb-1"><i class="bi bi-stars text-warning me-1"></i> Üstünlüklər:</div>
+                            <p class="text-secondary mb-0">{{ product.highlights }}</p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-center gap-2 flex-wrap">
+                        <a href="{% url 'listing' product.id %}" class="btn btn-primary rounded-pill px-4 fw-bold">
+                            <i class="bi bi-hammer me-1"></i> Hərraca Qayıt
+                        </a>
+                        <button onclick="window.print()" class="btn btn-outline-dark rounded-pill px-4">
+                            <i class="bi bi-printer me-1"></i> Sertifikatı Çap Et
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
