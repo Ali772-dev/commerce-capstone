@@ -10,8 +10,8 @@
         <!-- Logo & Title -->
         <div class="auth-brand-center">
             <img src="{% static 'auctions/firesale-logo.svg' %}" alt="FireSale Logo" class="mb-3" style="width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 6px 16px rgba(255,82,20,0.32);">
-            <h2 class="h3 fw-bold mb-1">Yeni Hesab Yarat</h2>
-            <p class="text-muted small">FireSale hərraclarında iştirak etmək üçün qeydiyyatdan keçin</p>
+            <h2 class="h3 fw-bold mb-1">{{ t.auth_register_title }}</h2>
+            <p class="text-muted small">{{ t.auth_register_sub }}</p>
         </div>
 
         {% include "auctions/_social_auth.html" %}
@@ -86,13 +86,13 @@
             </div>
 
             <button class="btn btn-primary w-100 py-2 fs-6 mb-3" type="submit">
-                <i class="bi bi-person-check-fill me-1"></i> Qeydiyyatı Tamamla
+                <i class="bi bi-person-check-fill me-1"></i> {{ t.auth_complete_register }}
             </button>
         </form>
 
         <div class="text-center pt-3 border-top small text-muted">
-            Artıq hesabınız var? 
-            <a href="{% url 'login' %}" class="fw-bold text-primary">Daxil olun</a>
+            {{ t.auth_have_account }} 
+            <a href="{% url 'login' %}" class="fw-bold text-primary">{{ t.auth_login_now }}</a>
         </div>
     </div>
 </div>

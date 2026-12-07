@@ -1,15 +1,26 @@
 from .models import Notification
+from .translations import SUPPORTED_LANGUAGES, SUPPORTED_LANG_CODES, TRANSLATIONS
+
 
 def notifications_processor(request):
-    if hasattr(request, 'user') and request.user.is_authenticated:
-        unread_notifications = Notification.objects.filter(recipient=request.user, is_read=False)
-        unread_count = unread_notifications.count()
-        latest_notifs = Notification.objects.filter(recipient=request.user).order_by('-created_at')[:5]
-        return {
-            'unread_notifications_count': unread_count,
-            'latest_notifications': latest_notifs,
-        }
-    return {
+    lang = request.session.get('site_lang') or request.COOKIES.get('firesale_lang') or 'az'
+    if lang not in SUPPORTED_LANG_CODES:
+        lang = 'az'
+
+    current_lang_obj = next((item for item in SUPPORTED_LANGUAGES if item['code'] == lang), SUPPORTED_LANGUAGES[0])
+
+    context = {
+        'current_lang': lang,
+        'current_lang_obj': current_lang_obj,
+        'supported_languages': SUPPORTED_LANGUAGES,
+        't': TRANSLATIONS.get(lang, TRANSLATIONS['az']),
         'unread_notifications_count': 0,
         'latest_notifications': [],
     }
+
+    if hasattr(request, 'user') and request.user.is_authenticated:
+        unread_notifications = Notification.objects.filter(recipient=request.user, is_read=False)
+        context['unread_notifications_count'] = unread_notifications.count()
+        context['latest_notifications'] = Notification.objects.filter(recipient=request.user).order_by('-created_at')[:5]
+
+    return context

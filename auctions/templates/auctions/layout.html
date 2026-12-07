@@ -1,10 +1,10 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_lang|default:'az' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FireSale | Onlayn Hərrac Platforması{% endblock %}</title>
+    <title>{% block title %}FireSale | {{ t.site_tagline }}{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'auctions/firesale-logo.svg' %}">
 
     <!-- Google Fonts -->
@@ -39,24 +39,24 @@
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1">
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}" href="{% url 'index' %}">
-                            <i class="bi bi-grid-fill"></i> Hərraclar
+                            <i class="bi bi-grid-fill"></i> {{ t.nav_auctions }}
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'categories' %}active{% endif %}" href="{% url 'categories' %}">
-                            <i class="bi bi-tags-fill"></i> Kateqoriyalar
+                            <i class="bi bi-tags-fill"></i> {{ t.nav_categories }}
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.url_name == 'users_search' %}active{% endif %}" href="{% url 'users_search' %}">
-                            <i class="bi bi-people-fill"></i> İstifadəçilər
+                            <i class="bi bi-people-fill"></i> {{ t.nav_users }}
                         </a>
                     </li>
 
                     {% if user.is_authenticated %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}" href="{% url 'watchlist' %}">
-                                <i class="bi bi-bookmark-heart-fill"></i> İstək Siyahısı
+                                <i class="bi bi-bookmark-heart-fill"></i> {{ t.nav_watchlist }}
                                 {% if request.session.watchlist_count %}
                                     <span class="nav-pill-badge ms-1">{{ request.session.watchlist_count }}</span>
                                 {% endif %}
@@ -64,7 +64,7 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {% if request.resolver_match.url_name == 'create' %}active{% endif %}" href="{% url 'create' %}">
-                                <i class="bi bi-plus-circle-fill"></i> Elan Yerləşdir
+                                <i class="bi bi-plus-circle-fill"></i> {{ t.nav_create }}
                             </a>
                         </li>
                     {% endif %}
@@ -72,6 +72,26 @@
 
                 <!-- User actions right -->
                 <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+                    <!-- 4-Language Switcher (AZ / EN / RU / TR) -->
+                    <div class="dropdown">
+                        <button class="btn btn-light btn-sm rounded-pill px-2 px-md-3 border d-flex align-items-center gap-1 fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Dil seçimi / Language">
+                            <i class="bi bi-globe2 text-primary"></i>
+                            <span class="small">{{ current_lang_obj.short|default:"AZ" }}</span>
+                            <i class="bi bi-chevron-down" style="font-size: 0.65rem;"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-1 mt-2" style="min-width: 155px; border-radius: 12px;">
+                            {% for lang in supported_languages %}
+                                <li>
+                                    <a class="dropdown-item rounded py-2 small d-flex align-items-center justify-content-between {% if current_lang == lang.code %}active fw-bold{% endif %}"
+                                       href="{% url 'set_language' lang.code %}?next={{ request.get_full_path|urlencode }}">
+                                        <span>{{ lang.flag }} {{ lang.name }}</span>
+                                        <span class="badge {% if current_lang == lang.code %}bg-white text-primary{% else %}bg-light text-muted{% endif %}">{{ lang.short }}</span>
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
                     {% if user.is_authenticated %}
                         <!-- Wallet Pill -->
                         <a href="{% url 'wallet' %}" class="btn btn-light btn-sm rounded-pill px-3 border d-flex align-items-center gap-2 text-decoration-none shadow-sm" title="Cüzdanım və Balans">
@@ -157,22 +177,22 @@
                             <ul class="dropdown-menu dropdown-menu-end shadow-md border-0 p-2 mt-2" style="border-radius: var(--radius-md);">
                                 <li>
                                     <a class="dropdown-item rounded py-2 small fw-semibold" href="{% url 'my_profile' %}">
-                                        <i class="bi bi-person-circle me-2 text-primary"></i> Mənim Profilim
+                                        <i class="bi bi-person-circle me-2 text-primary"></i> {{ t.nav_profile }}
                                     </a>
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded py-2 small fw-semibold text-success" href="{% url 'wallet' %}">
-                                        <i class="bi bi-wallet2 me-2 text-success"></i> Mənim Cüzdanım ({{ user.deposit_balance }} ₼)
+                                        <i class="bi bi-wallet2 me-2 text-success"></i> {{ t.nav_wallet }} ({{ user.deposit_balance }} ₼)
                                     </a>
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded py-2 small" href="{% url 'watchlist' %}">
-                                        <i class="bi bi-bookmark-heart me-2 text-danger"></i> İstək Siyahısı
+                                        <i class="bi bi-bookmark-heart me-2 text-danger"></i> {{ t.nav_watchlist }}
                                     </a>
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded py-2 small" href="{% url 'notifications' %}">
-                                        <i class="bi bi-bell me-2 text-warning"></i> Bildirişlər
+                                        <i class="bi bi-bell me-2 text-warning"></i> {{ t.nav_notifications }}
                                         {% if unread_notifications_count > 0 %}
                                             <span class="badge bg-danger ms-1">{{ unread_notifications_count }}</span>
                                         {% endif %}
@@ -180,41 +200,41 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded py-2 small" href="{% url 'report_issue' %}">
-                                        <i class="bi bi-exclamation-octagon me-2 text-danger"></i> Xəta Bildir (Report)
+                                        <i class="bi bi-exclamation-octagon me-2 text-danger"></i> {{ t.nav_report }}
                                     </a>
                                 </li>
                                 <li><hr class="dropdown-divider my-1"></li>
                                 {% if user.is_admin_user %}
                                     <li>
                                         <a class="dropdown-item rounded py-2 small text-primary fw-bold" href="{% url 'admin_deliveries' %}">
-                                            <i class="bi bi-truck me-2"></i> Anbar & Çatdırılma Paneli
+                                            <i class="bi bi-truck me-2"></i> {{ t.nav_admin_deliveries }}
                                         </a>
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded py-2 small text-danger fw-bold" href="{% url 'admin_reports' %}">
-                                            <i class="bi bi-shield-exclamation me-2"></i> Şikayətlər Paneli (Reports)
+                                            <i class="bi bi-shield-exclamation me-2"></i> {{ t.nav_admin_reports }}
                                         </a>
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded py-2 small text-danger fw-bold" href="/admin" target="_blank">
-                                            <i class="bi bi-shield-lock-fill me-2"></i> Admin İdarə Paneli
+                                            <i class="bi bi-shield-lock-fill me-2"></i> {{ t.nav_admin_panel }}
                                         </a>
                                     </li>
                                     <li><hr class="dropdown-divider my-1"></li>
                                 {% endif %}
                                 <li>
                                     <a class="dropdown-item rounded py-2 small text-danger" href="{% url 'logout' %}">
-                                        <i class="bi bi-box-arrow-right me-2"></i> Çıxış
+                                        <i class="bi bi-box-arrow-right me-2"></i> {{ t.nav_logout }}
                                     </a>
                                 </li>
                             </ul>
                         </div>
                     {% else %}
                         <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm">
-                            <i class="bi bi-box-arrow-in-right"></i> Daxil Ol
+                            <i class="bi bi-box-arrow-in-right"></i> {{ t.nav_login }}
                         </a>
                         <a href="{% url 'register' %}" class="btn btn-primary btn-sm">
-                            <i class="bi bi-person-plus-fill"></i> Qeydiyyat
+                            <i class="bi bi-person-plus-fill"></i> {{ t.nav_register }}
                         </a>
                     {% endif %}
                 </div>
@@ -260,8 +280,8 @@
                             <i class="bi bi-shield-check"></i>
                         </div>
                         <div>
-                            <div class="fw-bold text-dark">Verified & Secure</div>
-                            <div class="small">Transparent real-time auctions</div>
+                            <div class="fw-bold text-dark">{{ t.footer_verified_title }}</div>
+                            <div class="small">{{ t.footer_verified_desc }}</div>
                         </div>
                     </div>
                 </div>
@@ -271,8 +291,8 @@
                             <i class="bi bi-lightning-charge-fill"></i>
                         </div>
                         <div>
-                            <div class="fw-bold text-dark">Instant Bidding</div>
-                            <div class="small">Place and track bids effortlessly</div>
+                            <div class="fw-bold text-dark">{{ t.footer_instant_title }}</div>
+                            <div class="small">{{ t.footer_instant_desc }}</div>
                         </div>
                     </div>
                 </div>
@@ -282,8 +302,8 @@
                             <i class="bi bi-bell-fill"></i>
                         </div>
                         <div>
-                            <div class="fw-bold text-dark">Live Watchlist</div>
-                            <div class="small">Never miss your favorite items</div>
+                            <div class="fw-bold text-dark">{{ t.footer_watchlist_title }}</div>
+                            <div class="small">{{ t.footer_watchlist_desc }}</div>
                         </div>
                     </div>
                 </div>
@@ -293,22 +313,25 @@
                 <div class="d-flex align-items-center gap-2">
                     <img src="{% static 'auctions/firesale-logo.svg' %}" alt="FireSale Logo" style="width:28px;height:28px;border-radius:8px;">
                     <span class="fw-bold text-dark">Fire<span class="firesale-accent">Sale</span></span>
-                    <span>&copy; 2026. All rights reserved.</span>
+                    <span>&copy; 2026. {{ t.footer_rights }}</span>
                 </div>
                 <div class="d-flex gap-3 small align-items-center">
-                    <a href="{% url 'index' %}" class="text-muted text-decoration-none">Ana Səhifə</a>
-                    <a href="{% url 'categories' %}" class="text-muted text-decoration-none">Kateqoriyalar</a>
-                    <a href="{% url 'users_search' %}" class="text-muted text-decoration-none">İstifadəçilər</a>
+                    <a href="{% url 'index' %}" class="text-muted text-decoration-none">{{ t.footer_home }}</a>
+                    <a href="{% url 'categories' %}" class="text-muted text-decoration-none">{{ t.nav_categories }}</a>
+                    <a href="{% url 'users_search' %}" class="text-muted text-decoration-none">{{ t.nav_users }}</a>
                     <a href="{% url 'report_issue' %}" class="text-danger text-decoration-none fw-semibold">
-                        <i class="bi bi-exclamation-octagon me-1"></i> Xəta Bildir
+                        <i class="bi bi-exclamation-octagon me-1"></i> {{ t.footer_report }}
                     </a>
                     {% if user.is_authenticated %}
-                        <a href="{% url 'create' %}" class="text-muted text-decoration-none">Elan Yerləşdir</a>
+                        <a href="{% url 'create' %}" class="text-muted text-decoration-none">{{ t.nav_create }}</a>
                     {% endif %}
                 </div>
             </div>
         </div>
     </footer>
+
+    <!-- Multi-Language Translator (AZ / EN / RU / TR) -->
+    <script src="{% static 'auctions/i18n.js' %}"></script>
 
     <!-- Bootstrap 5.3 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>

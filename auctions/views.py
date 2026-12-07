@@ -270,6 +270,18 @@ def social_auth_view(request, provider):
     return redirect("index")
 
 
+def set_language_view(request, lang_code):
+    """Saytın dilini (AZ, EN, RU, TR) dəyişir və sessiya + cookie-də saxlayır."""
+    from .translations import SUPPORTED_LANG_CODES
+    if lang_code not in SUPPORTED_LANG_CODES:
+        lang_code = 'az'
+    request.session['site_lang'] = lang_code
+    next_url = request.GET.get('next') or request.META.get('HTTP_REFERER') or reverse('index')
+    response = redirect(next_url)
+    response.set_cookie('firesale_lang', lang_code, max_age=365 * 24 * 60 * 60)
+    return response
+
+
 # ==============================================================================
 # HƏRRAC ELANININ YARADILMASI (FT-3, BR-3, BR-4, BR-5, BR-6)
 # ==============================================================================

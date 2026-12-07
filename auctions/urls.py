@@ -9,6 +9,7 @@ urlpatterns = [
     path("logout", views.logout_view, name="logout"),
     path("register", views.register, name="register"),
     path("auth/social/<str:provider>/", views.social_auth_view, name="social_auth"),
+    path("set-language/<str:lang_code>/", views.set_language_view, name="set_language"),
     path("create/", views.create_listing, name="create"),
     path("listing/<int:listing_id>", views.listing, name="listing"),
     path("listing/<int:listing_id>/live-bids/", views.listing_live_bids, name="listing_live_bids"),

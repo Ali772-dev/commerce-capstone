@@ -10,8 +10,8 @@
         <!-- Logo & Title -->
         <div class="auth-brand-center">
             <img src="{% static 'auctions/firesale-logo.svg' %}" alt="FireSale Logo" class="mb-3" style="width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 6px 16px rgba(255,82,20,0.32);">
-            <h2 class="h3 fw-bold mb-1">Xoş Gəlmisiniz</h2>
-            <p class="text-muted small">Hərraclara qatılmaq üçün FireSale hesabınıza daxil olun</p>
+            <h2 class="h3 fw-bold mb-1">{{ t.auth_welcome }}</h2>
+            <p class="text-muted small">{{ t.auth_login_sub }}</p>
         </div>
 
         {% include "auctions/_social_auth.html" %}
@@ -28,22 +28,22 @@
 
             <div class="auth-input-group mb-3">
                 <i class="bi bi-person auth-input-icon"></i>
-                <input autofocus class="form-control" type="text" name="username" placeholder="İstifadəçi adı və ya E-poçt (FT-2)" required>
+                <input autofocus class="form-control" type="text" name="username" placeholder="{{ t.auth_username_placeholder }}" required>
             </div>
 
             <div class="auth-input-group mb-4">
                 <i class="bi bi-lock auth-input-icon"></i>
-                <input class="form-control" type="password" name="password" id="loginPassword" placeholder="Şifrə" required>
+                <input class="form-control" type="password" name="password" id="loginPassword" placeholder="{{ t.auth_password_placeholder }}" required>
             </div>
 
             <button class="btn btn-primary w-100 py-2 fs-6 mb-3" type="submit">
-                <i class="bi bi-box-arrow-in-right me-1"></i> Daxil Ol
+                <i class="bi bi-box-arrow-in-right me-1"></i> {{ t.nav_login }}
             </button>
         </form>
 
         <div class="text-center pt-3 border-top small text-muted">
-            Hesabınız yoxdur? 
-            <a href="{% url 'register' %}" class="fw-bold text-primary">İndi qeydiyyatdan keçin</a>
+            {{ t.auth_no_account }} 
+            <a href="{% url 'register' %}" class="fw-bold text-primary">{{ t.auth_register_now }}</a>
         </div>
     </div>
 </div>
