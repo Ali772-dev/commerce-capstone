@@ -2217,6 +2217,11 @@ def legal_view(request):
     return render(request, "auctions/legal.html", {"active_tab": active_tab})
 
 
+def faq_view(request):
+    """Tez-tez Verilən Suallar (FAQ) və Kömək Mərkəzi."""
+    return render(request, "auctions/faq.html")
+
+
 # ==============================================================================
 # 1. İNDİ AL (BUY IT NOW) — 1 KLİKLƏ DƏRHAL SATIN ALMA
 # ==============================================================================

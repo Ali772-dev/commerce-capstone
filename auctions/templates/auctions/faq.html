@@ -1,0 +1,106 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}Tez-tez Verilən Suallar (FAQ) &amp; Kömək Mərkəzi | FireSale{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="rounded-4 p-4 p-md-5 mb-4 text-white text-center shadow-sm"
+                 style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #ff5722 100%);">
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold mb-2">
+                    <i class="bi bi-question-circle-fill me-1"></i> KÖMƏK MƏRKƏZİ
+                </span>
+                <h1 class="h2 fw-bold text-white mb-1">Tez-tez Verilən Suallar (FAQ)</h1>
+                <p class="text-white-50 small mb-0">FireSale hərracları, Escrow təminatı, Avto Qalereyalar və Texpasport sənədləşməsi haqqında bütün cavablar</p>
+            </div>
+
+            <div class="accordion shadow-sm rounded-4 overflow-hidden" id="faqAccordion">
+                <div class="accordion-item border-0 border-bottom">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                            1. Pul ödəyəndən sonra dərhal satıcıya keçir, yoxsa qorunur? (Escrow)
+                        </button>
+                    </h2>
+                    <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body small text-secondary">
+                            Ödənişiniz birbaşa satıcıya getmir — <strong>FireSale Escrow</strong> hesabında təhlükəsiz saxlanılır. Satıcı məhsulu bizim anbara gətirir, ekspertlərimiz yoxlayır. Yalnız məhsul elan təsvirinə 100% uyğun olduqda (5% platforma komissiyası çıxılmaqla) ödəniş satıcıya köçürülür və məhsul kuryer/karqo ilə sizə göndərilir.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0 border-bottom">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                            2. Anbarda məhsul xarab və ya saxta çıxsa nə olur?
+                        </button>
+                    </h2>
+                    <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body small text-secondary">
+                            Anbar yoxlanışı zamanı məhsulda gizli qüsur və ya uyğunsuzluq aşkarlanarsa, FireSale sifarişi ləğv edir və ödədiyiniz məbləği (çatdırılma haqqı daxil) <strong>100% cüzdanınıza geri qaytarır (Refund)</strong>.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0 border-bottom">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                            3. Avtomobil hərracını qazandıqdan sonra Texpasport və DYP sənədləşməsi necə gedir?
+                        </button>
+                    </h2>
+                    <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body small text-secondary">
+                            Avtomobillərdə alıcı əvvəlcə <strong>10% beh (Escrow)</strong> ödəyir. 24–48 saat ərzində avtosalonda canlı baxış, VIN kod və həbs/cərimə yoxlanışı edilir. Hər şey qaydasındadırsa, Notariat / DYP vasitəsilə yeni <strong>texpasport alıcının adına</strong> keçirilir, qalan 90% ödənilir və açarlar təhvil verilir.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0 border-bottom">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                            4. Gizli Rezerv (Reserve Price) və "REZERVSİZ" nə deməkdir?
+                        </button>
+                    </h2>
+                    <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body small text-secondary">
+                            <strong>REZERVSİZ</strong> elanlarda heç bir gizli minimum qiymət yoxdur — ən yüksək təklifi verən alıcı avtomatik qalib olur. <strong>Gizli Rezerv</strong> olan elanlarda isə satıcının təyin etdiyi gizli minimum məbləğ keçildikdə "Gizli Rezerv Keçildi — Satılır!" statusu aktivləşir.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0 border-bottom">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
+                            5. Avto Qalereyalar üçün aylıq paketlər və VIP reklam necə işləyir?
+                        </button>
+                    </h2>
+                    <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body small text-secondary">
+                            <strong>Pulsuz paketdə</strong> eyni anda 3, <strong>Ekonom paketdə (49 ₼/ay)</strong> 10, <strong>Super paketdə (99 ₼/ay)</strong> 20, <strong>Limitsiz paketdə (199 ₼/ay)</strong> isə limitsiz aktiv elan yerləşdirmək olur. Həmçinin istənilən elanı <strong>VIP (10 / 20 / 50 ₼)</strong> edərək siyahıların ən başına çıxara bilərsiniz.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#faq6">
+                            6. Cüzdan balansını hansı üsullarla artırmaq olar?
+                        </button>
+                    </h2>
+                    <div id="faq6" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body small text-secondary">
+                            FireSale cüzdanınızı <strong>Visa / Mastercard</strong>, <strong>m10</strong>, <strong>Paydo</strong> və <strong>PayPal</strong> vasitəsilə anında artıra bilərsiniz. Lider olmadığınız bütün vəsaitləri istədiyiniz vaxt bank kartınıza nağdlaşdıra bilərsiniz.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-4">
+                <a href="{% url 'report_issue' %}" class="btn btn-primary rounded-pill px-4 fw-bold">
+                    <i class="bi bi-headset me-1"></i> Başqa sualınız var? Bizə yazın
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

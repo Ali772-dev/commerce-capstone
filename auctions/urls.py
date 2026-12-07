@@ -22,6 +22,7 @@ urlpatterns = [
     path("manage/verify-listing/<int:listing_id>/", views.toggle_expert_verified_view, name="toggle_expert_verified"),
     path("plans/", views.plans_view, name="plans"),
     path("legal/", views.legal_view, name="legal"),
+    path("faq/", views.faq_view, name="faq"),
     path("listing/<int:listing_id>/vip/", views.promote_vip_view, name="promote_vip"),
     path("listing/<int:listing_id>/review/", views.submit_review_view, name="submit_review"),
     path("listing/<int:listing_id>/buy-now/", views.buy_now_view, name="buy_now"),
