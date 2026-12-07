@@ -378,6 +378,138 @@ class AuctionResult(models.Model):
         return f"Nəticə: {self.listing.title} - Qalib: {self.winning_bid.bidder.username} ({self.winning_bid.amount} ₼) - {self.get_payment_status_display()}"
 
 
+class Delivery(models.Model):
+    """Platforma Anbarı (Hub) üzərindən Kuryer / Karqo Çatdırılma və Escrow İzləmə Sistemi."""
+    DELIVERY_METHOD_CHOICES = [
+        ('CITY_COURIER', 'Şəhərdaxili Kuryer (5.00 ₼ · 1-2 iş günü)'),
+        ('EXPRESS_COURIER', 'Ekspress Kuryer (10.00 ₼ · Eyni gün)'),
+        ('CARGO', 'Karqo / Rayonlara Göndəriş (8.00 ₼ · 2-4 iş günü)'),
+        ('HUB_PICKUP', 'Anbarımızdan Özüm Götürəcəm (0.00 ₼)'),
+    ]
+
+    DELIVERY_FEES = {
+        'CITY_COURIER': Decimal('5.00'),
+        'EXPRESS_COURIER': Decimal('10.00'),
+        'CARGO': Decimal('8.00'),
+        'HUB_PICKUP': Decimal('0.00'),
+    }
+
+    STATUS_CHOICES = [
+        ('AWAITING_SELLER_DROPOFF', 'Satıcıdan anbara təhvil gözlənilir'),
+        ('SENT_TO_HUB', 'Satıcı məhsulu anbara göndərdi'),
+        ('RECEIVED_AT_HUB', 'Anbarımıza çatdı və yoxlanıldı'),
+        ('SHIPPED_TO_BUYER', 'Kuryer / Karqoya təhvil verildi'),
+        ('IN_TRANSIT', 'Alıcıya yoldadır'),
+        ('DELIVERED', 'Alıcıya çatdırıldı'),
+    ]
+
+    CARRIER_CHOICES = [
+        ('AUCTIONHUB_COURIER', 'AuctionHub Daxili Kuryer'),
+        ('WOLT_DRIVE', 'Wolt Drive Kuryer'),
+        ('AZERPOST', 'Azərpoçt'),
+        ('EXPARGO', 'Expargo Karqo'),
+        ('STAREX', 'Starex Karqo'),
+        ('SELF_PICKUP', 'Anbardan Təhvil (Pickup)'),
+    ]
+
+    auction_result = models.OneToOneField(
+        AuctionResult, on_delete=models.CASCADE, related_name='delivery', verbose_name="Hərrac Nəticəsi"
+    )
+    delivery_method = models.CharField(
+        max_length=32, choices=DELIVERY_METHOD_CHOICES, default='CITY_COURIER', verbose_name="Çatdırılma üsulu"
+    )
+    delivery_fee = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('5.00'), verbose_name="Çatdırılma haqqı (AZN)"
+    )
+    status = models.CharField(
+        max_length=32, choices=STATUS_CHOICES, default='AWAITING_SELLER_DROPOFF', verbose_name="Çatdırılma statusu"
+    )
+
+    # Escrow (Pul platformada saxlanılır, məhsul anbara çatanda satıcıya köçürülür)
+    escrow_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Escrow-da saxlanılan satıcı məbləği (AZN)"
+    )
+    escrow_released = models.BooleanField(default=False, verbose_name="Satıcıya ödəniş köçürülüb")
+    escrow_released_at = models.DateTimeField(null=True, blank=True, verbose_name="Satıcıya ödəniş tarixi")
+
+    # Kuryer / Karqo məlumatları (Platforma tərəfindən təyin edilir)
+    carrier = models.CharField(max_length=32, choices=CARRIER_CHOICES, blank=True, null=True, verbose_name="Kuryer / Karqo şirkəti")
+    courier_name = models.CharField(max_length=100, blank=True, null=True, verbose_name="Kuryerin adı")
+    courier_phone = models.CharField(max_length=20, blank=True, null=True, verbose_name="Kuryerin əlaqə nömrəsi")
+    tracking_code = models.CharField(max_length=64, blank=True, null=True, verbose_name="İzləmə kodu")
+    hub_notes = models.TextField(blank=True, null=True, verbose_name="Anbar / Kuryer qeydi")
+
+    # Mərhələ tarixləri
+    sent_to_hub_at = models.DateTimeField(null=True, blank=True, verbose_name="Anbara göndərilmə tarixi")
+    received_at_hub_at = models.DateTimeField(null=True, blank=True, verbose_name="Anbara çatma tarixi")
+    shipped_to_buyer_at = models.DateTimeField(null=True, blank=True, verbose_name="Alıcıya göndərilmə tarixi")
+    delivered_at = models.DateTimeField(null=True, blank=True, verbose_name="Alıcıya çatma tarixi")
+    estimated_delivery_date = models.DateField(null=True, blank=True, verbose_name="Təxmini çatdırılma tarixi")
+
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Yaradılma tarixi")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Yenilənmə tarixi")
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Çatdırılma (Kuryer / Karqo)"
+        verbose_name_plural = "Çatdırılmalar (Kuryer / Karqo)"
+
+    def __str__(self):
+        return f"Çatdırılma #{self.id} - {self.auction_result.listing.title} ({self.get_status_display()})"
+
+    @property
+    def step_index(self):
+        order = [
+            'AWAITING_SELLER_DROPOFF',
+            'SENT_TO_HUB',
+            'RECEIVED_AT_HUB',
+            'SHIPPED_TO_BUYER',
+            'IN_TRANSIT',
+            'DELIVERED',
+        ]
+        try:
+            return order.index(self.status)
+        except ValueError:
+            return 0
+
+    def release_escrow_to_seller(self):
+        """Məhsul anbarımıza çatdıqda Escrow-da saxlanılan məbləği satıcının cüzdanına köçürür."""
+        if self.escrow_released or self.escrow_amount <= 0:
+            return False
+
+        listing = self.auction_result.listing
+        seller = listing.creator
+        amount = self.escrow_amount
+
+        seller.deposit_balance += amount
+        seller.save(update_fields=['deposit_balance'])
+
+        WalletTransaction.objects.create(
+            user=seller,
+            transaction_type='AUCTION_EARNINGS',
+            amount=amount,
+            balance_after=seller.deposit_balance,
+            status='SUCCESS',
+            listing=listing,
+            description=f"'{listing.title}' məhsulu AuctionHub anbarına çatdığı üçün satış gəliri cüzdana köçürüldü (Escrow açıldı)"
+        )
+
+        self.escrow_released = True
+        self.escrow_released_at = timezone.now()
+        if not self.received_at_hub_at:
+            self.received_at_hub_at = timezone.now()
+        self.save(update_fields=['escrow_released', 'escrow_released_at', 'received_at_hub_at'])
+
+        Notification.objects.create(
+            recipient=seller,
+            notification_type='payment',
+            title=f"Ödəniş cüzdanınıza köçürüldü: {amount} ₼",
+            message=f"'{listing.title}' məhsulu AuctionHub anbarımıza çatdı və yoxlanıldı. Satış məbləği ({amount} ₼) cüzdanınıza köçürüldü.",
+            listing=listing
+        )
+        return True
+
+
 class WalletTransaction(models.Model):
     """Cüzdan və Maliyyə Əməliyyatları Tarixçəsi."""
     TRANSACTION_TYPES = [

@@ -1,0 +1,166 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}Anbar, Kuryer/Karqo və Escrow Paneli | Admin{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none"><i class="bi bi-house-door"></i> Ana Səhifə</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Anbar & Çatdırılma İdarəetməsi</li>
+        </ol>
+    </nav>
+
+    <!-- Header & Escrow KPI Summary -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div>
+                <h1 class="h4 fw-bold mb-1 text-dark">
+                    <i class="bi bi-truck text-primary me-2"></i>Anbar (Hub), Kuryer / Karqo və Escrow Paneli
+                </h1>
+                <p class="text-muted small mb-0">
+                    Məhsullar əvvəlcə AuctionHub anbarına qəbul edilir — təsdiqləndikdə satıcıya ödəniş avtomatik köçürülür və kuryer/karqo ilə alıcıya göndərilir.
+                </p>
+            </div>
+            <a href="/admin/auctions/delivery/" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-gear-fill me-1"></i> Django Admin
+            </a>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-md-3">
+                <div class="p-3 rounded-4 bg-warning bg-opacity-10 border border-warning-subtle">
+                    <div class="small text-muted">Escrow-da Saxlanılan</div>
+                    <div class="fs-5 fw-bold text-dark">{{ escrow_held_total }} ₼</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-3 rounded-4 bg-success bg-opacity-10 border border-success-subtle">
+                    <div class="small text-muted">Satıcılara Köçürülən</div>
+                    <div class="fs-5 fw-bold text-success">{{ escrow_released_total }} ₼</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-3 rounded-4 bg-primary bg-opacity-10 border border-primary-subtle">
+                    <div class="small text-muted">Anbara Gözlənilən</div>
+                    <div class="fs-5 fw-bold text-primary">{{ awaiting_hub_count }} sifariş</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="p-3 rounded-4 bg-info bg-opacity-10 border border-info-subtle">
+                    <div class="small text-muted">Anbarda / Yolda</div>
+                    <div class="fs-5 fw-bold text-dark">{{ at_hub_count }} / {{ in_transit_count }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="d-flex gap-2 pt-3 border-top flex-wrap">
+            <a href="{% url 'admin_deliveries' %}" class="btn btn-sm {% if not status_filter %}btn-dark{% else %}btn-outline-secondary{% endif %} rounded-pill">
+                Hamısı ({{ total_deliveries }})
+            </a>
+            <a href="{% url 'admin_deliveries' %}?status=AWAITING_SELLER_DROPOFF" class="btn btn-sm {% if status_filter == 'AWAITING_SELLER_DROPOFF' %}btn-warning{% else %}btn-outline-warning{% endif %} rounded-pill">
+                Satıcıdan gözlənilir
+            </a>
+            <a href="{% url 'admin_deliveries' %}?status=SENT_TO_HUB" class="btn btn-sm {% if status_filter == 'SENT_TO_HUB' %}btn-info{% else %}btn-outline-info{% endif %} rounded-pill">
+                Anbara göndərilib
+            </a>
+            <a href="{% url 'admin_deliveries' %}?status=RECEIVED_AT_HUB" class="btn btn-sm {% if status_filter == 'RECEIVED_AT_HUB' %}btn-primary{% else %}btn-outline-primary{% endif %} rounded-pill">
+                Anbarımızda ({{ at_hub_count }})
+            </a>
+            <a href="{% url 'admin_deliveries' %}?status=SHIPPED_TO_BUYER" class="btn btn-sm {% if status_filter == 'SHIPPED_TO_BUYER' %}btn-secondary{% else %}btn-outline-secondary{% endif %} rounded-pill">
+                Kuryer / Karqoda
+            </a>
+            <a href="{% url 'admin_deliveries' %}?status=DELIVERED" class="btn btn-sm {% if status_filter == 'DELIVERED' %}btn-success{% else %}btn-outline-success{% endif %} rounded-pill">
+                Çatdırılıb ({{ delivered_count }})
+            </a>
+        </div>
+    </div>
+
+    <!-- Deliveries Table -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th class="ps-4">ID / Məhsul</th>
+                        <th>Satıcı &rarr; Alıcı</th>
+                        <th>Çatdırılma Üsulu & Ünvan</th>
+                        <th>Escrow / Ödəniş</th>
+                        <th>Status & İzləmə</th>
+                        <th class="text-end pe-4">Anbar / Kuryer Əməliyyatı</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in deliveries %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">
+                                #{{ d.id }} · <a href="{% url 'checkout' d.auction_result.listing.id %}" class="text-decoration-none">{{ d.auction_result.listing.title|truncatechars:28 }}</a>
+                            </div>
+                            <div class="small text-muted">{{ d.created_at|date:"d M Y, H:i" }}</div>
+                        </td>
+                        <td class="small">
+                            <div><span class="text-muted">Satıcı:</span> <strong>{{ d.auction_result.listing.creator.username }}</strong></div>
+                            <div><span class="text-muted">Alıcı:</span> <strong>{{ d.auction_result.listing.winner.username }}</strong></div>
+                        </td>
+                        <td class="small">
+                            <span class="badge bg-light text-dark border mb-1">{{ d.get_delivery_method_display }}</span>
+                            <div class="text-muted text-truncate" style="max-width: 220px;">
+                                {{ d.auction_result.delivery_city }}, {{ d.auction_result.delivery_address }}
+                            </div>
+                        </td>
+                        <td class="small">
+                            <div class="fw-bold text-dark">{{ d.escrow_amount }} ₼</div>
+                            {% if d.escrow_released %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Satıcıya köçürülüb
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill">
+                                    <i class="bi bi-lock-fill me-1"></i> Escrow-da saxlanılır
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            <span class="badge {% if d.status == 'DELIVERED' %}bg-success{% elif d.status == 'RECEIVED_AT_HUB' %}bg-primary{% elif d.status in 'SHIPPED_TO_BUYER,IN_TRANSIT' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %} rounded-pill">
+                                {{ d.get_status_display }}
+                            </span>
+                            {% if d.tracking_code %}
+                                <div class="text-muted mt-1"><i class="bi bi-upc-scan me-1"></i>{{ d.tracking_code }}</div>
+                            {% endif %}
+                            {% if d.carrier %}
+                                <div class="text-muted">{{ d.get_carrier_display }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="d-flex justify-content-end gap-1 flex-wrap">
+                                {% if not d.escrow_released %}
+                                <form method="post" action="{% url 'admin_deliveries' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="delivery_id" value="{{ d.id }}">
+                                    <button type="submit" name="action" value="receive_at_hub" class="btn btn-success btn-sm rounded-pill fw-bold" title="Məhsul anbara çatdı — pulu satıcıya köçür">
+                                        <i class="bi bi-building-check me-1"></i> Anbara Çatdı ({{ d.escrow_amount }} ₼)
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <a href="{% url 'checkout' d.auction_result.listing.id %}" class="btn btn-outline-primary btn-sm rounded-pill">
+                                    <i class="bi bi-truck me-1"></i> Kuryer / İdarə Et
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-box-seam fs-1 d-block mb-2 text-secondary"></i>
+                            Hazırda bu filtr üzrə çatdırılma sifarişi yoxdur.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

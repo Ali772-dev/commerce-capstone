@@ -1,6 +1,6 @@
 {% extends "auctions/layout.html" %}
 
-{% block title %}Sifariş və Ödəniş | {{ product.title }} | AuctionHub{% endblock %}
+{% block title %}Sifariş, Escrow və Çatdırılma | {{ product.title }} | AuctionHub{% endblock %}
 
 {% block body %}
 <div class="container py-4">
@@ -10,26 +10,140 @@
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a href="{% url 'index' %}" class="text-decoration-none">Ana Səhifə</a></li>
             <li class="breadcrumb-item"><a href="{% url 'listing' product.id %}" class="text-decoration-none">{{ product.title|truncatechars:30 }}</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Sifariş və Ödəniş</li>
+            <li class="breadcrumb-item active" aria-current="page">Sifariş və Çatdırılma</li>
         </ol>
     </nav>
 
     {% if auction_result.payment_status == 'PAID' %}
-    <!-- ============================================== -->
-    <!-- ALREADY PAID: SUCCESS RECEIPT VIEW             -->
-    <!-- ============================================== -->
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 text-center bg-white">
-                <div class="mx-auto mb-3 p-3 rounded-circle bg-success bg-opacity-10 text-success d-inline-flex" style="width: 72px; height: 72px; align-items: center; justify-content: center;">
-                    <i class="bi bi-check2-circle fs-1"></i>
+    <!-- ============================================================ -->
+    <!-- ALREADY PAID: ESCROW + WAREHOUSE + COURIER/CARGO TRACKING    -->
+    <!-- ============================================================ -->
+    <div class="row justify-content-center g-4">
+        <div class="col-lg-9">
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <div class="text-center mb-4">
+                    <div class="mx-auto mb-3 p-3 rounded-circle bg-success bg-opacity-10 text-success d-inline-flex" style="width: 68px; height: 68px; align-items: center; justify-content: center;">
+                        <i class="bi bi-truck fs-1"></i>
+                    </div>
+                    <div class="d-flex justify-content-center gap-2 flex-wrap mb-2">
+                        <span class="badge bg-success rounded-pill px-3 py-2 small">
+                            <i class="bi bi-check2-circle me-1"></i> ÖDƏNİŞ TAMAMLANDI
+                        </span>
+                        {% if delivery %}
+                            {% if delivery.escrow_released %}
+                                <span class="badge bg-primary rounded-pill px-3 py-2 small">
+                                    <i class="bi bi-shield-check me-1"></i> Məhsul Anbara Çatdı · Satıcıya Ödənildi
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark rounded-pill px-3 py-2 small">
+                                    <i class="bi bi-lock-fill me-1"></i> Pul Platforma Escrow-da Saxlanılır
+                                </span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <h2 class="h4 fw-bold text-dark mb-1">Sifariş və Çatdırılma İzləmə</h2>
+                    <p class="text-muted small mb-0">
+                        {% if delivery and not delivery.escrow_released %}
+                            Ödəniş platforma təminatındadır. Satıcı məhsulu AuctionHub anbarına təhvil verdikdən sonra ödəniş satıcıya köçürüləcək və məhsul kuryer/karqo ilə alıcıya göndəriləcək.
+                        {% else %}
+                            Məhsul AuctionHub anbarında qəbul edilib yoxlanıldı, satıcıya ödəniş köçürüldü və çatdırılma prosesi aktivdir.
+                        {% endif %}
+                    </p>
                 </div>
-                <span class="badge bg-success rounded-pill px-3 py-2 small mb-2 mx-auto">ÖDƏNİŞ TAMAMLANDI</span>
-                <h2 class="h4 fw-bold text-dark mb-1">Məhsulun Ödənişi Uğurla Qəbul Edildi!</h2>
-                <p class="text-muted small mb-4">
-                    Ödəniş cüzdanınızdan çıxıldı və məhsulun satıcısına yönləndirildi. Satıcı məhsulu qeyd etdiyiniz ünvana göndərəcək.
-                </p>
 
+                {% if delivery %}
+                <!-- 6-Step Visual Progress Tracker -->
+                <div class="card border bg-light rounded-4 p-3 p-md-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <span class="fw-bold text-dark small text-uppercase">
+                            <i class="bi bi-signpost-split text-primary me-1"></i> Çatdırılma Mərhələləri
+                        </span>
+                        {% if delivery.tracking_code %}
+                            <span class="badge bg-dark rounded-pill px-3 py-2">
+                                <i class="bi bi-upc-scan me-1"></i> İzləmə kodu: {{ delivery.tracking_code }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="row g-2 text-center small">
+                        <div class="col-6 col-md-2">
+                            <div class="p-2 rounded-3 h-100 {% if delivery.step_index >= 0 %}bg-success bg-opacity-10 border border-success text-success{% else %}bg-white border text-muted{% endif %}">
+                                <i class="bi bi-hourglass-split fs-5 d-block mb-1"></i>
+                                <div class="fw-bold" style="font-size: 0.72rem;">1. Satıcıdan gözlənilir</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="p-2 rounded-3 h-100 {% if delivery.step_index >= 1 %}bg-success bg-opacity-10 border border-success text-success{% else %}bg-white border text-muted{% endif %}">
+                                <i class="bi bi-box-arrow-in-right fs-5 d-block mb-1"></i>
+                                <div class="fw-bold" style="font-size: 0.72rem;">2. Anbara göndərildi</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="p-2 rounded-3 h-100 {% if delivery.step_index >= 2 %}bg-primary bg-opacity-10 border border-primary text-primary{% else %}bg-white border text-muted{% endif %}">
+                                <i class="bi bi-building-check fs-5 d-block mb-1"></i>
+                                <div class="fw-bold" style="font-size: 0.72rem;">3. Anbarımıza çatdı (Pul satıcıya)</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="p-2 rounded-3 h-100 {% if delivery.step_index >= 3 %}bg-success bg-opacity-10 border border-success text-success{% else %}bg-white border text-muted{% endif %}">
+                                <i class="bi bi-box-seam fs-5 d-block mb-1"></i>
+                                <div class="fw-bold" style="font-size: 0.72rem;">4. Kuryer / Karqoya verildi</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="p-2 rounded-3 h-100 {% if delivery.step_index >= 4 %}bg-success bg-opacity-10 border border-success text-success{% else %}bg-white border text-muted{% endif %}">
+                                <i class="bi bi-truck fs-5 d-block mb-1"></i>
+                                <div class="fw-bold" style="font-size: 0.72rem;">5. Alıcıya yoldadır</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <div class="p-2 rounded-3 h-100 {% if delivery.step_index >= 5 %}bg-success text-white border border-success{% else %}bg-white border text-muted{% endif %}">
+                                <i class="bi bi-house-check-fill fs-5 d-block mb-1"></i>
+                                <div class="fw-bold" style="font-size: 0.72rem;">6. Çatdırıldı</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-top row g-2 small">
+                        <div class="col-sm-4">
+                            <span class="text-muted">Cari Status:</span>
+                            <div class="fw-bold text-primary">{{ delivery.get_status_display }}</div>
+                        </div>
+                        <div class="col-sm-4">
+                            <span class="text-muted">Çatdırılma Üsulu:</span>
+                            <div class="fw-semibold text-dark">{{ delivery.get_delivery_method_display }}</div>
+                        </div>
+                        <div class="col-sm-4">
+                            <span class="text-muted">Kuryer / Karqo:</span>
+                            <div class="fw-semibold text-dark">
+                                {{ delivery.get_carrier_display|default:"Anbara çatdıqdan sonra təyin ediləcək" }}
+                            </div>
+                        </div>
+                        {% if delivery.courier_name or delivery.courier_phone %}
+                        <div class="col-sm-6">
+                            <span class="text-muted">Kuryer Əlaqə:</span>
+                            <div class="fw-semibold text-dark">
+                                {{ delivery.courier_name|default:"—" }} {% if delivery.courier_phone %}({{ delivery.courier_phone }}){% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if delivery.estimated_delivery_date %}
+                        <div class="col-sm-6">
+                            <span class="text-muted">Təxmini Çatdırılma Tarixi:</span>
+                            <div class="fw-semibold text-dark">{{ delivery.estimated_delivery_date|date:"d M Y" }}</div>
+                        </div>
+                        {% endif %}
+                        {% if delivery.hub_notes %}
+                        <div class="col-12">
+                            <span class="text-muted">Anbar / Kuryer Qeydi:</span>
+                            <div class="text-dark">{{ delivery.hub_notes }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Order & Financial Details -->
                 <div class="card border bg-light rounded-4 p-3 mb-4 text-start">
                     <div class="row g-3">
                         <div class="col-sm-6">
@@ -38,18 +152,27 @@
                         </div>
                         <div class="col-sm-6">
                             <span class="text-muted small">Ödənilən Məbləğ:</span>
-                            <div class="fw-bold text-success fs-5">{{ price }} ₼ AZN</div>
+                            <div class="fw-bold text-success fs-5">
+                                {{ total_paid }} ₼ AZN
+                                {% if delivery %}
+                                    <span class="small text-muted fw-normal">(Məhsul: {{ price }} ₼ + Çatdırılma: {{ delivery.delivery_fee }} ₼)</span>
+                                {% endif %}
+                            </div>
                         </div>
-                        <div class="col-sm-6">
+                        <div class="col-sm-4">
                             <span class="text-muted small">Satıcı:</span>
-                            <div class="fw-semibold text-dark">{{ product.creator.get_full_name|default:product.creator.username }} ({{ product.phone_number|default:"Nömrə qeyd olunmayıb" }})</div>
+                            <div class="fw-semibold text-dark">{{ product.creator.get_full_name|default:product.creator.username }}</div>
                         </div>
-                        <div class="col-sm-6">
+                        <div class="col-sm-4">
+                            <span class="text-muted small">Alıcı (Qalib):</span>
+                            <div class="fw-semibold text-dark">{{ product.winner.get_full_name|default:product.winner.username }}</div>
+                        </div>
+                        <div class="col-sm-4">
                             <span class="text-muted small">Ödəniş Tarixi:</span>
                             <div class="fw-semibold text-dark">{{ auction_result.paid_at|date:"d M Y, H:i" }}</div>
                         </div>
                         <div class="col-12 border-top pt-2">
-                            <span class="text-muted small">Çatdırılma Ünvanı:</span>
+                            <span class="text-muted small">Alıcının Çatdırılma Ünvanı:</span>
                             <div class="fw-semibold text-dark">
                                 <i class="bi bi-geo-alt-fill text-danger me-1"></i>
                                 {{ auction_result.delivery_city }}, {{ auction_result.delivery_address }} (Əlaqə: {{ auction_result.delivery_phone }})
@@ -60,6 +183,117 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- ROLE-BASED ACTION BOXES -->
+                {% if delivery %}
+                    <!-- 1. SELLER ACTION -->
+                    {% if product.creator == user and delivery.status == 'AWAITING_SELLER_DROPOFF' %}
+                    <div class="alert alert-warning border-warning rounded-4 p-3 mb-4">
+                        <div class="fw-bold text-dark mb-1">
+                            <i class="bi bi-box-seam-fill text-warning me-1"></i> Satıcı Üçün Növbəti Addım
+                        </div>
+                        <p class="small text-dark mb-3">
+                            Alıcı ödənişi tamamlayıb (<strong>{{ delivery.escrow_amount }} ₼</strong> platforma Escrow hesabında saxlanılır).
+                            Məhsulu <strong>AuctionHub Anbarına</strong> təhvil verdikdən sonra aşağıdakı düyməni sıxın. Məhsul bizə çatıb təsdiqlənən kimi <strong>{{ delivery.escrow_amount }} ₼</strong> cüzdanınıza köçürüləcək!
+                        </p>
+                        <form method="post" action="{% url 'checkout' product.id %}">
+                            {% csrf_token %}
+                            <button type="submit" name="action" value="seller_sent_to_hub" class="btn btn-warning fw-bold rounded-pill px-4">
+                                <i class="bi bi-send-check me-1"></i> Məhsulu AuctionHub Anbarına Göndərdim
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <!-- 2. BUYER ACTION -->
+                    {% if product.winner == user and delivery.status in 'RECEIVED_AT_HUB,SHIPPED_TO_BUYER,IN_TRANSIT' %}
+                    <div class="alert alert-info border-info rounded-4 p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="small text-dark">
+                            <strong><i class="bi bi-check2-square me-1"></i> Məhsulu artıq kuryerdən / karqodan təhvil almısınız?</strong>
+                            <div>Təhvil aldığınızı təsdiqləməklə sifarişi tamamlaya bilərsiniz.</div>
+                        </div>
+                        <form method="post" action="{% url 'checkout' product.id %}">
+                            {% csrf_token %}
+                            <button type="submit" name="action" value="buyer_confirm_delivered" class="btn btn-success btn-sm fw-bold rounded-pill px-4">
+                                <i class="bi bi-check-circle-fill me-1"></i> Məhsulu Təhvil Aldım
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <!-- 3. ADMIN / WAREHOUSE MANAGEMENT PANEL -->
+                    {% if user.is_admin_user %}
+                    <div class="card border-primary border-opacity-50 rounded-4 p-4 mb-4 bg-primary bg-opacity-10">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                            <h6 class="fw-bold text-primary mb-0">
+                                <i class="bi bi-building-gear me-1"></i> Admin Anbar & Kuryer/Karqo İdarəetməsi
+                            </h6>
+                            <a href="{% url 'admin_deliveries' %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                                <i class="bi bi-list-ul me-1"></i> Bütün Çatdırılmalar
+                            </a>
+                        </div>
+
+                        {% if not delivery.escrow_released %}
+                        <div class="p-3 rounded-3 bg-white border border-success mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div class="small">
+                                <div class="fw-bold text-success">
+                                    <i class="bi bi-cash-coin me-1"></i> Məhsul əlimizə (anbara) çatdı?
+                                </div>
+                                <div class="text-muted">Təsdiqlədiyiniz anda satıcıya (<strong>{{ product.creator.username }}</strong>) <strong>{{ delivery.escrow_amount }} ₼</strong> avtomatik köçürüləcək.</div>
+                            </div>
+                            <form method="post" action="{% url 'checkout' product.id %}">
+                                {% csrf_token %}
+                                <button type="submit" name="action" value="admin_receive_at_hub" class="btn btn-success fw-bold rounded-pill px-4">
+                                    <i class="bi bi-check2-all me-1"></i> Anbara Çatdı · {{ delivery.escrow_amount }} ₼ Satıcıya Köçür
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+
+                        {% if delivery_form %}
+                        <form method="post" action="{% url 'checkout' product.id %}" class="bg-white p-3 rounded-3 border">
+                            {% csrf_token %}
+                            <div class="fw-bold small text-dark mb-2">Kuryer / Karqo Təyini və Status Yeniləmə</div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Status</label>
+                                    {{ delivery_form.status }}
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Kuryer / Karqo Şirkəti</label>
+                                    {{ delivery_form.carrier }}
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">İzləmə Kodu</label>
+                                    {{ delivery_form.tracking_code }}
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Kuryerin Adı</label>
+                                    {{ delivery_form.courier_name }}
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Kuryer Nömrəsi</label>
+                                    {{ delivery_form.courier_phone }}
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted mb-1">Təxmini Çatdırılma</label>
+                                    {{ delivery_form.estimated_delivery_date }}
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small text-muted mb-1">Anbar / Kuryer Qeydi</label>
+                                {{ delivery_form.hub_notes }}
+                            </div>
+                            <button type="submit" name="action" value="admin_update_delivery" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">
+                                <i class="bi bi-save me-1"></i> Çatdırılma Məlumatlarını Yadda Saxla
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                {% endif %}
 
                 <div class="d-flex justify-content-center gap-2 flex-wrap">
                     <button onclick="window.print()" class="btn btn-outline-dark rounded-pill px-4">
@@ -112,17 +346,27 @@
                 <div class="p-3 rounded-4 bg-primary-subtle border border-primary-subtle mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <span class="text-secondary small fw-semibold">Qalib Təklif Məbləği:</span>
-                        <span class="fw-bold text-primary fs-4">{{ price }} ₼</span>
+                        <span class="fw-bold text-primary fs-5" id="summaryProductPrice" data-price="{{ price }}">{{ price }} ₼</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center small text-muted">
-                        <span>Çatdırılma haqqı:</span>
-                        <span class="text-success fw-bold">Pulsuz</span>
+                        <span>Çatdırılma haqqı (Kuryer / Karqo):</span>
+                        <span class="fw-bold text-dark" id="summaryDeliveryFee">5.00 ₼</span>
                     </div>
                     <hr class="my-2 border-primary-subtle">
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="fw-bold text-dark">Yekun Ödəniləcək:</span>
-                        <span class="fw-bold text-primary fs-3">{{ price }} ₼</span>
+                        <span class="fw-bold text-primary fs-3" id="summaryTotalPrice">{{ price|add:5 }} ₼</span>
                     </div>
+                </div>
+
+                <!-- Escrow & Hub Info -->
+                <div class="p-3 rounded-4 border border-primary bg-primary bg-opacity-10 mb-3 small">
+                    <div class="fw-bold text-primary mb-1">
+                        <i class="bi bi-shield-lock-fill me-1"></i> AuctionHub Anbar & Escrow Təminatı
+                    </div>
+                    <p class="text-dark mb-0" style="font-size: 0.8rem;">
+                        Ödənişiniz birbaşa satıcıya getmir — platforma təminatında saxlanılır. Məhsul əvvəlcə <strong>bizim anbara gəlir və yoxlanılır</strong>, sonra satıcıya ödəniş köçürülür və biz məhsulu seçdiyiniz kuryer/karqo ilə sizə göndəririk.
+                    </p>
                 </div>
 
                 <!-- Seller Info -->
@@ -159,11 +403,31 @@
         <div class="col-lg-7">
             <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
                 <h4 class="h5 fw-bold text-dark mb-3">
-                    <i class="bi bi-truck text-primary me-2"></i>Çatdırılma və Ödəniş Məlumatları
+                    <i class="bi bi-truck text-primary me-2"></i>Çatdırılma Üsulu və Ödəniş
                 </h4>
 
                 <form method="post" id="checkoutForm" action="{% url 'checkout' product.id %}">
                     {% csrf_token %}
+
+                    <!-- Section 0: Delivery Method Choice -->
+                    <div class="p-3 rounded-4 bg-light border mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-dark small text-uppercase">
+                                <i class="bi bi-truck text-primary me-1"></i> Kuryer / Karqo Seçimi
+                            </span>
+                            <span class="badge bg-primary-subtle text-primary small rounded-pill">Anbarımızdan göndərilir</span>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            {% for radio in form.delivery_method %}
+                            <label class="d-flex align-items-center justify-content-between p-2 px-3 rounded-3 bg-white border" style="cursor: pointer;">
+                                <span class="d-flex align-items-center gap-2 small fw-semibold text-dark">
+                                    {{ radio.tag }}
+                                    {{ radio.choice_label }}
+                                </span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
 
                     <!-- Section 1: Delivery Details -->
                     <div class="p-3 rounded-4 bg-light border mb-4">
@@ -235,31 +499,15 @@
                                 </a>
                             </div>
 
-                            {% if user.deposit_balance >= price %}
-                                <div class="alert alert-success py-2 px-3 small rounded-3 mb-3 d-flex align-items-center gap-2">
-                                    <i class="bi bi-check-circle-fill fs-5"></i>
-                                    <span>Cüzdanınızda kifayət qədər vəsait var. Bir kliklə ödənişi təsdiqləyə bilərsiniz.</span>
-                                </div>
-
-                                <button type="submit" name="action" value="pay_wallet" class="btn btn-success btn-lg w-100 rounded-pill fw-bold shadow-sm py-3">
-                                    <i class="bi bi-wallet2 me-2"></i> Cüzdandan Ödə ({{ price }} ₼)
-                                </button>
-                            {% else %}
-                                <div class="alert alert-warning py-2 px-3 small rounded-3 mb-3">
-                                    <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Cüzdanda vəsait çatışmır</div>
-                                    <span>Bu alış üçün sizə əlavə <strong>{% widthratio price|add:0 1 1 as dummy %}{{ price }} ₼</strong> lazımdır. Yuxarıdakı "Bank Kartı ilə Birbaşa" tabına keçərək və ya cüzdanınızı artıraraq ödəyə bilərsiniz.</span>
-                                </div>
-
-                                <button type="button" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold py-3" onclick="document.getElementById('card-tab').click();">
-                                    <i class="bi bi-credit-card-2-front me-2"></i> Kartla Ödənişə Keç
-                                </button>
-                            {% endif %}
+                            <button type="submit" name="action" value="pay_wallet" class="btn btn-success btn-lg w-100 rounded-pill fw-bold shadow-sm py-3" id="walletPayBtn">
+                                <i class="bi bi-wallet2 me-2"></i> Cüzdandan Ödə (<span class="js-total-amount">{{ price|add:5 }}</span> ₼)
+                            </button>
                         </div>
 
                         <!-- Tab 2: Direct Card Payment -->
                         <div class="tab-pane fade p-3 rounded-4 border bg-white" id="cardTabPane" role="tabpanel">
                             <p class="text-muted small mb-3">
-                                Bank kartı məlumatlarınızı daxil edin. Məbləğ təhlükəsiz şəkildə hesablaşmadan keçəcək və sifariş dərhal rəsmiləşəcək.
+                                Bank kartı məlumatlarınızı daxil edin. Məbləğ platforma Escrow hesabına təhlükəsiz şəkildə köçürüləcək.
                             </p>
 
                             <div class="mb-3">
@@ -300,7 +548,7 @@
                             </div>
 
                             <button type="submit" name="action" value="pay_card" class="btn btn-success btn-lg w-100 rounded-pill fw-bold shadow-sm py-3">
-                                <i class="bi bi-shield-check me-2"></i> Kartla İndi Ödə ({{ price }} ₼)
+                                <i class="bi bi-shield-check me-2"></i> Kartla İndi Ödə (<span class="js-total-amount">{{ price|add:5 }}</span> ₼)
                             </button>
                         </div>
                     </div>
@@ -318,6 +566,39 @@
             </div>
         </div>
     </div>
+
+    <script>
+        (function () {
+            const feeMap = {
+                'CITY_COURIER': 5.00,
+                'EXPRESS_COURIER': 10.00,
+                'CARGO': 8.00,
+                'HUB_PICKUP': 0.00
+            };
+            const basePriceEl = document.getElementById('summaryProductPrice');
+            const feeEl = document.getElementById('summaryDeliveryFee');
+            const totalEl = document.getElementById('summaryTotalPrice');
+            const btnTotals = document.querySelectorAll('.js-total-amount');
+            if (!basePriceEl) return;
+
+            const basePrice = parseFloat(basePriceEl.dataset.price) || 0;
+
+            function updateTotals() {
+                const selected = document.querySelector('input[name="delivery_method"]:checked');
+                const method = selected ? selected.value : 'CITY_COURIER';
+                const fee = feeMap[method] !== undefined ? feeMap[method] : 5.00;
+                const total = (basePrice + fee).toFixed(2);
+                feeEl.textContent = fee === 0 ? 'Pulsuz (0.00 ₼)' : fee.toFixed(2) + ' ₼';
+                totalEl.textContent = total + ' ₼';
+                btnTotals.forEach(el => { el.textContent = total; });
+            }
+
+            document.querySelectorAll('input[name="delivery_method"]').forEach(radio => {
+                radio.addEventListener('change', updateTotals);
+            });
+            updateTotals();
+        })();
+    </script>
     {% endif %}
 
 </div>

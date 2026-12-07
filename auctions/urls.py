@@ -33,6 +33,7 @@ urlpatterns = [
     path("report/", views.report_issue, name="report_issue"),
     path("report/listing/<int:listing_id>/", views.report_issue, name="report_listing"),
     path("manage/reports/", views.admin_reports_view, name="admin_reports"),
+    path("manage/deliveries/", views.admin_deliveries_view, name="admin_deliveries"),
 
     # Admin actions (FT-7)
     path("manage/toggle-user/<int:user_id>/", views.toggle_user_status, name="toggle_user_status"),

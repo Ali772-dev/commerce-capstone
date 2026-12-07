@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, Listing, ProductImage, Bid, AuctionResult, Notification, Comment, Watchlist, Follow, Report
+from .models import User, Listing, ProductImage, Bid, AuctionResult, Delivery, Notification, Comment, Watchlist, Follow, Report
 
 
 class UserAdmin(BaseUserAdmin):
@@ -31,9 +31,16 @@ class BidAdmin(admin.ModelAdmin):
 
 
 class AuctionResultAdmin(admin.ModelAdmin):
-    list_display = ('listing', 'winning_bid', 'closed_at')
-    list_filter = ('closed_at',)
+    list_display = ('listing', 'winning_bid', 'payment_status', 'closed_at')
+    list_filter = ('payment_status', 'closed_at')
     search_fields = ('listing__title', 'winning_bid__bidder__username')
+
+
+class DeliveryAdmin(admin.ModelAdmin):
+    list_display = ('id', 'auction_result', 'delivery_method', 'delivery_fee', 'status', 'escrow_amount', 'escrow_released', 'carrier', 'tracking_code', 'updated_at')
+    list_filter = ('status', 'delivery_method', 'escrow_released', 'carrier')
+    search_fields = ('tracking_code', 'courier_name', 'auction_result__listing__title')
+    readonly_fields = ('created_at', 'updated_at', 'escrow_released_at', 'sent_to_hub_at', 'received_at_hub_at', 'shipped_to_buyer_at', 'delivered_at')
 
 
 class NotificationAdmin(admin.ModelAdmin):
@@ -59,6 +66,7 @@ admin.site.register(Listing, ListingAdmin)
 admin.site.register(ProductImage)
 admin.site.register(Bid, BidAdmin)
 admin.site.register(AuctionResult, AuctionResultAdmin)
+admin.site.register(Delivery, DeliveryAdmin)
 admin.site.register(Notification, NotificationAdmin)
 admin.site.register(Comment)
 admin.site.register(Watchlist)

@@ -1,6 +1,6 @@
 from decimal import Decimal
 from django.contrib.auth import authenticate, login, logout
-from django.db import IntegrityError, models
+from django.db import IntegrityError, models, transaction
 from django.db.models import Q, Prefetch, Count, Sum
 from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -9,8 +9,8 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.utils import timezone
 
-from .models import User, Listing, Comment, Watchlist, Bid, Notification, Follow, ProductImage, AuctionResult, Report, WalletTransaction, AutoBid
-from .forms import CreateListingForm, UserProfileForm, ReportForm, WalletDepositForm, WalletWithdrawForm, CheckoutOrderForm
+from .models import User, Listing, Comment, Watchlist, Bid, Notification, Follow, ProductImage, AuctionResult, Delivery, Report, WalletTransaction, AutoBid
+from .forms import CreateListingForm, UserProfileForm, ReportForm, WalletDepositForm, WalletWithdrawForm, CheckoutOrderForm, DeliveryUpdateForm
 
 
 _last_expiration_check = None
@@ -1203,18 +1203,21 @@ def wallet_view(request):
 
 
 # ==============================================================================
-# HƏRRAC QALİBİNİN SİFARİŞ VƏ ÖDƏNİŞ CHECKOUT SİSTEMİ
+# HƏRRAC QALİBİNİN SİFARİŞ, ESCROW ÖDƏNİŞ VƏ ANBAR/KURYER ÇATDIRILMA SİSTEMİ
 # ==============================================================================
+def _generate_tracking_code(delivery_id):
+    import random
+    return f"AH-{timezone.now().strftime('%y%m')}-{delivery_id:04d}{random.randint(10, 99)}"
+
+
 @login_required
 def checkout_view(request, listing_id):
-    """Qazanılmış hərracın sifariş rəsmiləşdirilməsi, çatdırılma məlumatları və cüzdanla ödənişi."""
+    """Qazanılmış hərracın sifariş rəsmiləşdirilməsi, Escrow ödənişi və Platforma Anbarı/Kuryer izlənməsi."""
     product = get_object_or_404(Listing.objects.select_related('creator', 'winner'), pk=listing_id)
     highest_bid = product.bids.order_by('-amount').first()
 
-    # Qalib, satıcı (ödənildikdə) və ya admin daxil ola bilər
-    is_seller_viewing_paid = (product.creator == request.user and auction_result.payment_status == 'PAID')
-    if product.winner != request.user and not request.user.is_admin_user and not is_seller_viewing_paid:
-        messages.error(request, "Bu hərracın qalibi olmadığınız üçün ödəniş səhifəsinə daxil ola bilməzsiniz.")
+    if not highest_bid:
+        messages.error(request, "Bu hərracda heç bir təklif olmadığı üçün sifariş mövcud deyil.")
         return redirect("listing", listing_id=product.id)
 
     auction_result, _ = AuctionResult.objects.get_or_create(
@@ -1222,11 +1225,19 @@ def checkout_view(request, listing_id):
         defaults={'winning_bid': highest_bid}
     )
 
+    # Qalib, satıcı (ödənildikdə) və ya admin daxil ola bilər
+    is_seller_viewing_paid = (product.creator == request.user and auction_result.payment_status == 'PAID')
+    if product.winner != request.user and not request.user.is_admin_user and not is_seller_viewing_paid:
+        messages.error(request, "Bu hərracın qalibi olmadığınız üçün ödəniş səhifəsinə daxil ola bilməzsiniz.")
+        return redirect("listing", listing_id=product.id)
+
+    delivery = getattr(auction_result, 'delivery', None)
     price = highest_bid.amount if highest_bid else product.starting_bid
     user = request.user
 
     # İlkin çatdırılma məlumatları (İstifadəçinin kimlik və məkan profilindən avtomatik gəlir)
     initial_data = {
+        'delivery_method': delivery.delivery_method if delivery else 'CITY_COURIER',
         'delivery_name': f"{user.first_name} {user.last_name}".strip() or user.username,
         'delivery_phone': user.phone or "",
         'delivery_city': user.city or "Bakı",
@@ -1235,14 +1246,23 @@ def checkout_view(request, listing_id):
     }
 
     form = CheckoutOrderForm(initial=initial_data)
+    delivery_form = DeliveryUpdateForm(instance=delivery) if delivery else None
 
     if request.method == "POST":
         action = request.POST.get("action")
 
-        # 1. Cüzdandan Ödəniş və ya Kartla Ödəniş
+        # 1. Cüzdandan Ödəniş və ya Kartla Ödəniş (Escrow + Kuryer/Karqo)
         if action in ["pay_wallet", "pay_card"]:
+            if auction_result.payment_status == 'PAID':
+                messages.info(request, "Bu sifariş artıq ödənilib.")
+                return redirect("checkout", listing_id=product.id)
+
             form = CheckoutOrderForm(request.POST)
             if form.is_valid():
+                delivery_method = form.cleaned_data['delivery_method']
+                delivery_fee = Delivery.DELIVERY_FEES.get(delivery_method, Decimal('5.00'))
+                total_price = price + delivery_fee
+
                 delivery_name = form.cleaned_data['delivery_name']
                 delivery_phone = form.cleaned_data['delivery_phone']
                 delivery_city = form.cleaned_data['delivery_city']
@@ -1258,101 +1278,239 @@ def checkout_view(request, listing_id):
                     user.address = delivery_address
                 user.save()
 
-                # Kartla birbaşa ödənişdirsə, çatışmayan məbləği avtomatik cüzdana daxil edirik
-                if action == "pay_card":
-                    card_num = request.POST.get("card_number", "").replace(" ", "")
-                    card_last4 = card_num[-4:] if len(card_num) >= 4 else "9999"
-                    missing_amount = max(Decimal('0.00'), price - user.deposit_balance)
-                    import random
-                    rrn = f"{timezone.now().strftime('%y%m%d')}{random.randint(100000, 999999)}"
-                    if missing_amount > 0:
-                        user.deposit_balance += missing_amount
-                        user.save(update_fields=['deposit_balance'])
-                        WalletTransaction.objects.create(
-                            user=user,
-                            transaction_type='DEPOSIT',
-                            amount=missing_amount,
-                            balance_after=user.deposit_balance,
-                            status='SUCCESS',
-                            card_last_four=card_last4,
-                            description=f"'{product.title}' sifarişi üçün 3D Secure kart mədaxili (*{card_last4}) [RRN: {rrn}]"
+                with transaction.atomic():
+                    # Kartla birbaşa ödənişdirsə, çatışmayan məbləği avtomatik cüzdana daxil edirik
+                    if action == "pay_card":
+                        card_num = request.POST.get("card_number", "").replace(" ", "")
+                        card_last4 = card_num[-4:] if len(card_num) >= 4 else "9999"
+                        missing_amount = max(Decimal('0.00'), total_price - user.deposit_balance)
+                        import random
+                        rrn = f"{timezone.now().strftime('%y%m%d')}{random.randint(100000, 999999)}"
+                        if missing_amount > 0:
+                            user.deposit_balance += missing_amount
+                            user.save(update_fields=['deposit_balance'])
+                            WalletTransaction.objects.create(
+                                user=user,
+                                transaction_type='DEPOSIT',
+                                amount=missing_amount,
+                                balance_after=user.deposit_balance,
+                                status='SUCCESS',
+                                card_last_four=card_last4,
+                                description=f"'{product.title}' sifarişi üçün 3D Secure kart mədaxili (*{card_last4}) [RRN: {rrn}]"
+                            )
+
+                    # Cüzdan balansı yoxlanışı
+                    if user.deposit_balance < total_price:
+                        messages.error(
+                            request,
+                            f"Cüzdanınızda kifayət qədər vəsait yoxdur. Tələb olunan (məhsul + çatdırılma): {total_price} ₼, Cüzdanınız: {user.deposit_balance} ₼."
+                        )
+                        return render(request, "auctions/checkout.html", {
+                            "product": product,
+                            "highest_bid": highest_bid,
+                            "auction_result": auction_result,
+                            "delivery": delivery,
+                            "delivery_form": delivery_form,
+                            "price": price,
+                            "delivery_fees": Delivery.DELIVERY_FEES,
+                            "form": form,
+                        })
+
+                    # 1. Alıcının cüzdanından ümumi məbləğ (məhsul + çatdırılma) çıxılır
+                    user.deposit_balance -= total_price
+                    user.reputation_score = min(Decimal('100.00'), user.reputation_score + Decimal('2.00'))
+                    user.save(update_fields=['deposit_balance', 'reputation_score'])
+
+                    # 2. Alıcı əməliyyat tarixçəsi yazılır (Pul satıcıya HƏLƏ köçürülmür — Escrow-da saxlanılır!)
+                    WalletTransaction.objects.create(
+                        user=user,
+                        transaction_type='AUCTION_PAYMENT',
+                        amount=-total_price,
+                        balance_after=user.deposit_balance,
+                        status='SUCCESS',
+                        listing=product,
+                        description=f"'{product.title}' sifarişi (Məhsul: {price} ₼ + Çatdırılma: {delivery_fee} ₼ · Platforma Escrow)"
+                    )
+
+                    # 3. AuctionResult yenilənir
+                    auction_result.payment_status = 'PAID'
+                    auction_result.paid_at = timezone.now()
+                    auction_result.delivery_city = delivery_city
+                    auction_result.delivery_address = delivery_address
+                    auction_result.delivery_phone = delivery_phone
+                    auction_result.delivery_notes = delivery_notes
+                    auction_result.save()
+
+                    # 4. Delivery (Platforma Anbarı & Kuryer/Karqo + Escrow) yaradılır
+                    delivery, _ = Delivery.objects.update_or_create(
+                        auction_result=auction_result,
+                        defaults={
+                            'delivery_method': delivery_method,
+                            'delivery_fee': delivery_fee,
+                            'status': 'AWAITING_SELLER_DROPOFF',
+                            'escrow_amount': price,
+                            'escrow_released': False,
+                        }
+                    )
+
+                    seller = product.creator
+                    # 5. Bildirişlər göndərilir
+                    Notification.objects.create(
+                        recipient=seller,
+                        sender=user,
+                        notification_type='delivery',
+                        title=f"'{product.title}' ödənildi — Məhsulu AuctionHub anbarına təhvil verin!",
+                        message=(
+                            f"Alıcı {user.username} ödənişi etdi ({price} ₼ platforma Escrow hesabında saxlanılır). "
+                            f"Zəhmət olmasa məhsulu AuctionHub anbarına təhvil verin. Məhsul əlimizə çatıb yoxlanıldıqdan dərhal sonra {price} ₼ cüzdanınıza köçürüləcək."
+                        ),
+                        listing=product
+                    )
+                    Notification.objects.create(
+                        recipient=user,
+                        notification_type='delivery',
+                        title=f"'{product.title}' ödənişi uğurla tamamlandı (Escrow təminatı)!",
+                        message=(
+                            f"Cəmi {total_price} ₼ (məhsul: {price} ₼ + çatdırılma: {delivery_fee} ₼) ödənildi. "
+                            f"Məhsul satıcıdan bizim anbara gəlib yoxlanıldıqdan sonra seçdiyiniz kuryer/karqo ilə ünvanınıza göndəriləcək. Etibarlılıq balınız +2% artdı."
+                        ),
+                        listing=product
+                    )
+                    # Adminlərə bildiriş
+                    admins = User.objects.filter(Q(role='ADMIN') | Q(is_superuser=True)).exclude(id=user.id)
+                    for adm in admins:
+                        Notification.objects.create(
+                            recipient=adm,
+                            sender=user,
+                            notification_type='delivery',
+                            title=f"Yeni sifariş: '{product.title}' anbara gözlənilir",
+                            message=f"Alıcı {user.username} {total_price} ₼ ödədi. Satıcı ({seller.username}) məhsulu anbara təhvil verdikdə təsdiqləyib alıcıya göndərin.",
+                            listing=product
                         )
 
-                # Cüzdan balansı yoxlanışı
-                if user.deposit_balance < price:
-                    messages.error(request, f"Cüzdanınızda kifayət qədər vəsait yoxdur. Tələb olunan: {price} ₼, Cüzdanınız: {user.deposit_balance} ₼. Zəhmət olmasa kartla birbaşa ödəyin və ya cüzdanınızı artırın.")
-                    return render(request, "auctions/checkout.html", {
-                        "product": product,
-                        "highest_bid": highest_bid,
-                        "auction_result": auction_result,
-                        "price": price,
-                        "form": form,
-                    })
-
-                # Ödənişi icra edirik:
-                # 1. Alıcının cüzdanından çıxılır
-                user.deposit_balance -= price
-                # Etibarlılıq balı qalxır (+2% - maksimum 100%)
-                user.reputation_score = min(Decimal('100.00'), user.reputation_score + Decimal('2.00'))
-                user.save(update_fields=['deposit_balance', 'reputation_score'])
-
-                # 2. Satıcının cüzdanına köçürülür
-                seller = product.creator
-                seller.deposit_balance += price
-                seller.save(update_fields=['deposit_balance'])
-
-                # 3. Əməliyyat tarixçəsi yazılır
-                WalletTransaction.objects.create(
-                    user=user,
-                    transaction_type='AUCTION_PAYMENT',
-                    amount=-price,
-                    balance_after=user.deposit_balance,
-                    status='SUCCESS',
-                    listing=product,
-                    description=f"'{product.title}' hərracının qalib ödənişi"
+                messages.success(
+                    request,
+                    f"Təbriklər! Cəmi {total_price} ₼ ödənildi. Məbləğ platforma təminatındadır — məhsul anbarımıza gəlib yoxlanıldıqdan sonra kuryer/karqo ilə sizə göndəriləcək."
                 )
-                WalletTransaction.objects.create(
-                    user=seller,
-                    transaction_type='AUCTION_EARNINGS',
-                    amount=price,
-                    balance_after=seller.deposit_balance,
-                    status='SUCCESS',
-                    listing=product,
-                    description=f"'{product.title}' hərrac satışından əldə olunan gəlir"
-                )
-
-                # 4. AuctionResult yenilənir
-                auction_result.payment_status = 'PAID'
-                auction_result.paid_at = timezone.now()
-                auction_result.delivery_city = delivery_city
-                auction_result.delivery_address = delivery_address
-                auction_result.delivery_phone = delivery_phone
-                auction_result.delivery_notes = delivery_notes
-                auction_result.save()
-
-                # 5. Bildirişlər göndərilir
-                Notification.objects.create(
-                    recipient=seller,
-                    sender=user,
-                    notification_type='payment',
-                    title=f"'{product.title}' üçün ödəniş qəbul edildi!",
-                    message=f"Alıcı {user.username} {price} ₼ ödənişi tamamladı və vəsait cüzdanınıza köçürüldü. Çatdırılma: {delivery_city}, {delivery_address} (Əlaqə: {delivery_phone}).",
-                    listing=product
-                )
-                Notification.objects.create(
-                    recipient=user,
-                    notification_type='payment',
-                    title=f"'{product.title}' ödənişi uğurla başa çatdı!",
-                    message=f"{price} ₼ cüzdanınızdan ödənildi. Məhsul tezliklə qeyd etdiyiniz ünvana göndəriləcək. Etibarlılıq balınız artdı (+2%).",
-                    listing=product
-                )
-
-                messages.success(request, f"Təbriklər! {price} ₼ ödəniş uğurla həyata keçirildi. Sifariş satıcıya yönləndirildi.")
                 return redirect("checkout", listing_id=product.id)
 
-        # 2. Sifarişdən İmtina (Cərimə & Etibarlılıq balının düşməsi!)
+        # 2. Satıcı: Məhsulu AuctionHub anbarına göndərdim
+        elif action == "seller_sent_to_hub":
+            if delivery and (product.creator == request.user or request.user.is_admin_user):
+                if delivery.status == 'AWAITING_SELLER_DROPOFF':
+                    delivery.status = 'SENT_TO_HUB'
+                    delivery.sent_to_hub_at = timezone.now()
+                    delivery.save(update_fields=['status', 'sent_to_hub_at', 'updated_at'])
+
+                    admins = User.objects.filter(Q(role='ADMIN') | Q(is_superuser=True))
+                    for adm in admins:
+                        Notification.objects.create(
+                            recipient=adm,
+                            sender=request.user,
+                            notification_type='delivery',
+                            title=f"Satıcı '{product.title}' məhsulunu anbara göndərdi",
+                            message=f"Satıcı {product.creator.username} məhsulu AuctionHub anbarına yola saldı. Anbara çatdıqda təsdiqləyin.",
+                            listing=product
+                        )
+                    Notification.objects.create(
+                        recipient=product.winner,
+                        sender=request.user,
+                        notification_type='delivery',
+                        title=f"'{product.title}' anbarımıza yola salındı",
+                        message="Satıcı məhsulu AuctionHub anbarına göndərdi. Anbarımıza çatdıqdan sonra yoxlanılıb sizə kuryer/karqo ilə göndəriləcək.",
+                        listing=product
+                    )
+                    messages.success(request, "Status yeniləndi: Məhsul AuctionHub anbarına göndərildi. Anbarımıza çatdıqda ödənişiniz cüzdanınıza köçürüləcək.")
+            return redirect("checkout", listing_id=product.id)
+
+        # 3. Admin: Məhsul anbarımıza çatdı → Satıcıya Escrow ödənişini köçür!
+        elif action == "admin_receive_at_hub":
+            if delivery and request.user.is_admin_user:
+                with transaction.atomic():
+                    delivery.status = 'RECEIVED_AT_HUB'
+                    delivery.received_at_hub_at = timezone.now()
+                    if not delivery.tracking_code:
+                        delivery.tracking_code = _generate_tracking_code(delivery.id)
+                    delivery.save(update_fields=['status', 'received_at_hub_at', 'tracking_code', 'updated_at'])
+
+                    released = delivery.release_escrow_to_seller()
+
+                    Notification.objects.create(
+                        recipient=product.winner,
+                        sender=request.user,
+                        notification_type='delivery',
+                        title=f"'{product.title}' anbarımıza çatdı və yoxlanıldı!",
+                        message=f"Məhsulunuz AuctionHub anbarına qəbul edildi və yoxlanıldı (İzləmə kodu: {delivery.tracking_code}). Tezliklə kuryer/karqo ilə sizə göndəriləcək.",
+                        listing=product
+                    )
+
+                if released:
+                    messages.success(request, f"Məhsul anbara qəbul edildi! Satıcıya ({product.creator.username}) {delivery.escrow_amount} ₼ avtomatik köçürüldü.")
+                else:
+                    messages.info(request, "Məhsul anbara qəbul edildi (satıcı ödənişi artıq köçürülmüşdü).")
+            return redirect("checkout", listing_id=product.id)
+
+        # 4. Admin: Kuryer / Karqo təyin et və göndəriş statusunu yenilə
+        elif action == "admin_update_delivery":
+            if delivery and request.user.is_admin_user:
+                delivery_form = DeliveryUpdateForm(request.POST, instance=delivery)
+                if delivery_form.is_valid():
+                    with transaction.atomic():
+                        updated_delivery = delivery_form.save(commit=False)
+                        if not updated_delivery.tracking_code:
+                            updated_delivery.tracking_code = _generate_tracking_code(updated_delivery.id)
+
+                        now = timezone.now()
+                        if updated_delivery.status in ['RECEIVED_AT_HUB', 'SHIPPED_TO_BUYER', 'IN_TRANSIT', 'DELIVERED']:
+                            if not updated_delivery.received_at_hub_at:
+                                updated_delivery.received_at_hub_at = now
+                            if not updated_delivery.escrow_released:
+                                updated_delivery.save()
+                                updated_delivery.release_escrow_to_seller()
+                        if updated_delivery.status in ['SHIPPED_TO_BUYER', 'IN_TRANSIT'] and not updated_delivery.shipped_to_buyer_at:
+                            updated_delivery.shipped_to_buyer_at = now
+                        if updated_delivery.status == 'DELIVERED' and not updated_delivery.delivered_at:
+                            updated_delivery.delivered_at = now
+                        updated_delivery.save()
+
+                        carrier_label = updated_delivery.get_carrier_display() if updated_delivery.carrier else "AuctionHub Çatdırılma"
+                        Notification.objects.create(
+                            recipient=product.winner,
+                            sender=request.user,
+                            notification_type='delivery',
+                            title=f"Çatdırılma yeniləndi: {updated_delivery.get_status_display()}",
+                            message=(
+                                f"'{product.title}' sifarişinizin statusu: {updated_delivery.get_status_display()}. "
+                                f"Daşıyıcı: {carrier_label} | İzləmə kodu: {updated_delivery.tracking_code}."
+                            ),
+                            listing=product
+                        )
+                    messages.success(request, f"Çatdırılma məlumatları yeniləndi ({updated_delivery.get_status_display()}).")
+                else:
+                    messages.error(request, "Çatdırılma formasında xəta var. Məlumatları yoxlayın.")
+            return redirect("checkout", listing_id=product.id)
+
+        # 5. Alıcı: Məhsulu təhvil aldım
+        elif action == "buyer_confirm_delivered":
+            if delivery and (product.winner == request.user or request.user.is_admin_user):
+                if delivery.status in ['SHIPPED_TO_BUYER', 'IN_TRANSIT', 'RECEIVED_AT_HUB']:
+                    delivery.status = 'DELIVERED'
+                    delivery.delivered_at = timezone.now()
+                    delivery.save(update_fields=['status', 'delivered_at', 'updated_at'])
+
+                    Notification.objects.create(
+                        recipient=product.creator,
+                        sender=request.user,
+                        notification_type='delivery',
+                        title=f"'{product.title}' alıcıya uğurla çatdırıldı!",
+                        message=f"Alıcı {product.winner.username} məhsulu təhvil aldığını təsdiqlədi.",
+                        listing=product
+                    )
+                    messages.success(request, "Məhsulu təhvil aldığınız təsdiqləndi! Xeyirli olsun.")
+            return redirect("checkout", listing_id=product.id)
+
+        # 6. Sifarişdən İmtina (Cərimə & Etibarlılıq balının düşməsi!)
         elif action == "cancel_order":
-            # Etibarlılıq balı 15% azaldılır ("etibarimizda dusmesin" qaydası)
             old_score = user.reputation_score
             user.reputation_score = max(Decimal('0.00'), user.reputation_score - Decimal('15.00'))
             user.save(update_fields=['reputation_score'])
@@ -1389,10 +1547,126 @@ def checkout_view(request, listing_id):
             messages.warning(request, f"Sifarişdən imtina edildi. Qaydaları pozduğunuz üçün etibarlılıq balınız 15% endirildi (Yeni etibarlılıq: {user.reputation_score}%).")
             return redirect("my_profile")
 
+    total_paid = (price + delivery.delivery_fee) if delivery else price
     return render(request, "auctions/checkout.html", {
         "product": product,
         "highest_bid": highest_bid,
         "auction_result": auction_result,
+        "delivery": delivery,
+        "delivery_form": delivery_form,
         "price": price,
+        "total_paid": total_paid,
+        "delivery_fees": Delivery.DELIVERY_FEES,
         "form": form,
+    })
+
+
+@login_required
+def admin_deliveries_view(request):
+    """Adminlər üçün Platforma Anbarı (Hub), Kuryer / Karqo və Escrow İdarəetmə Paneli."""
+    if not request.user.is_admin_user:
+        messages.error(request, "Bu bölməyə daxil olmaq üçün Administrator icazəniz olmalıdır.")
+        return redirect("index")
+
+    if request.method == "POST":
+        delivery_id = request.POST.get("delivery_id")
+        action = request.POST.get("action")
+        delivery = get_object_or_404(
+            Delivery.objects.select_related('auction_result__listing__creator', 'auction_result__listing__winner'),
+            pk=delivery_id
+        )
+        product = delivery.auction_result.listing
+
+        if action == "receive_at_hub":
+            with transaction.atomic():
+                delivery.status = 'RECEIVED_AT_HUB'
+                delivery.received_at_hub_at = timezone.now()
+                if not delivery.tracking_code:
+                    delivery.tracking_code = _generate_tracking_code(delivery.id)
+                delivery.save(update_fields=['status', 'received_at_hub_at', 'tracking_code', 'updated_at'])
+
+                released = delivery.release_escrow_to_seller()
+                Notification.objects.create(
+                    recipient=product.winner,
+                    sender=request.user,
+                    notification_type='delivery',
+                    title=f"'{product.title}' anbarımıza çatdı və yoxlanıldı!",
+                    message=f"Məhsul AuctionHub anbarına çatdı (İzləmə kodu: {delivery.tracking_code}). Tezliklə kuryer/karqo ilə göndəriləcək.",
+                    listing=product
+                )
+            if released:
+                messages.success(request, f"#{delivery.id} '{product.title}' anbara qəbul edildi — {delivery.escrow_amount} ₼ satıcıya ({product.creator.username}) köçürüldü!")
+            else:
+                messages.info(request, f"#{delivery.id} anbara qəbul edildi.")
+            return redirect("admin_deliveries")
+
+        elif action == "update_shipping":
+            new_status = request.POST.get("status", delivery.status)
+            carrier = request.POST.get("carrier") or delivery.carrier
+            courier_name = request.POST.get("courier_name", "").strip()
+            courier_phone = request.POST.get("courier_phone", "").strip()
+            tracking_code = request.POST.get("tracking_code", "").strip() or delivery.tracking_code or _generate_tracking_code(delivery.id)
+            hub_notes = request.POST.get("hub_notes", "").strip()
+
+            with transaction.atomic():
+                delivery.status = new_status
+                delivery.carrier = carrier
+                delivery.courier_name = courier_name or delivery.courier_name
+                delivery.courier_phone = courier_phone or delivery.courier_phone
+                delivery.tracking_code = tracking_code
+                if hub_notes:
+                    delivery.hub_notes = hub_notes
+
+                now = timezone.now()
+                if new_status in ['RECEIVED_AT_HUB', 'SHIPPED_TO_BUYER', 'IN_TRANSIT', 'DELIVERED']:
+                    if not delivery.received_at_hub_at:
+                        delivery.received_at_hub_at = now
+                    if not delivery.escrow_released:
+                        delivery.save()
+                        delivery.release_escrow_to_seller()
+                if new_status in ['SHIPPED_TO_BUYER', 'IN_TRANSIT'] and not delivery.shipped_to_buyer_at:
+                    delivery.shipped_to_buyer_at = now
+                if new_status == 'DELIVERED' and not delivery.delivered_at:
+                    delivery.delivered_at = now
+                delivery.save()
+
+                carrier_label = delivery.get_carrier_display() if delivery.carrier else "AuctionHub Kuryer"
+                Notification.objects.create(
+                    recipient=product.winner,
+                    sender=request.user,
+                    notification_type='delivery',
+                    title=f"Çatdırılma yeniləndi: {delivery.get_status_display()}",
+                    message=f"'{product.title}' — Daşıyıcı: {carrier_label}, İzləmə kodu: {delivery.tracking_code}.",
+                    listing=product
+                )
+            messages.success(request, f"#{delivery.id} çatdırılma məlumatları yeniləndi: {delivery.get_status_display()}.")
+            return redirect("admin_deliveries")
+
+    status_filter = request.GET.get('status', '')
+    deliveries_qs = Delivery.objects.select_related(
+        'auction_result',
+        'auction_result__listing',
+        'auction_result__listing__creator',
+        'auction_result__listing__winner',
+    ).all()
+
+    if status_filter:
+        deliveries_qs = deliveries_qs.filter(status=status_filter)
+
+    all_deliveries = Delivery.objects.all()
+    escrow_held_total = all_deliveries.filter(escrow_released=False).aggregate(Sum('escrow_amount'))['escrow_amount__sum'] or Decimal('0.00')
+    escrow_released_total = all_deliveries.filter(escrow_released=True).aggregate(Sum('escrow_amount'))['escrow_amount__sum'] or Decimal('0.00')
+
+    return render(request, "auctions/admin_deliveries.html", {
+        "deliveries": deliveries_qs,
+        "status_filter": status_filter,
+        "total_deliveries": all_deliveries.count(),
+        "awaiting_hub_count": all_deliveries.filter(status__in=['AWAITING_SELLER_DROPOFF', 'SENT_TO_HUB']).count(),
+        "at_hub_count": all_deliveries.filter(status='RECEIVED_AT_HUB').count(),
+        "in_transit_count": all_deliveries.filter(status__in=['SHIPPED_TO_BUYER', 'IN_TRANSIT']).count(),
+        "delivered_count": all_deliveries.filter(status='DELIVERED').count(),
+        "escrow_held_total": escrow_held_total,
+        "escrow_released_total": escrow_released_total,
+        "carrier_choices": Delivery.CARRIER_CHOICES,
+        "status_choices": Delivery.STATUS_CHOICES,
     })

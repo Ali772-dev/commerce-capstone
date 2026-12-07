@@ -10,8 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/3.0/ref/settings/
 """
 
+import importlib.util
 import os
+from urllib.parse import urlparse
 from dotenv import load_dotenv
+
+HAS_WHITENOISE = importlib.util.find_spec('whitenoise') is not None
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -50,6 +54,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    *( ['whitenoise.middleware.WhiteNoiseMiddleware'] if HAS_WHITENOISE else [] ),
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -83,7 +88,23 @@ WSGI_APPLICATION = 'commerce.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/3.0/ref/settings/#databases
 
-if os.environ.get('USE_SQLITE') == '1' or not os.environ.get('DB_NAME'):
+_database_url = os.environ.get('DATABASE_URL')
+if _database_url:
+    _parsed_db = urlparse(_database_url)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': _parsed_db.path.lstrip('/'),
+            'USER': _parsed_db.username or '',
+            'PASSWORD': _parsed_db.password or '',
+            'HOST': _parsed_db.hostname or 'localhost',
+            'PORT': str(_parsed_db.port or 5432),
+            'OPTIONS': {
+                'sslmode': os.environ.get('DB_SSLMODE', 'require'),
+            },
+        }
+    }
+elif os.environ.get('USE_SQLITE') == '1' or not os.environ.get('DB_NAME'):
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -144,3 +165,24 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/3.0/howto/static-files/
 
 STATIC_URL = '/static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+if HAS_WHITENOISE:
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+
+# Production / Custom Domain CSRF & Proxy support (Render + GitHub Student Domain)
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.onrender.com',
+]
+_render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if _render_host:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{_render_host}')
+
+_custom_domain = os.environ.get('CUSTOM_DOMAIN')
+if _custom_domain:
+    for _d in _custom_domain.split(','):
+        _d = _d.strip().replace('https://', '').replace('http://', '').strip('/')
+        if _d:
+            CSRF_TRUSTED_ORIGINS.append(f'https://{_d}')
+            CSRF_TRUSTED_ORIGINS.append(f'https://www.{_d}')
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')

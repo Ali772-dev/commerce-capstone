@@ -1,7 +1,7 @@
 from decimal import Decimal
 from django import forms
 from django.utils import timezone
-from .models import Listing, User, ProductImage, Report
+from .models import Listing, User, ProductImage, Report, Delivery
 
 
 class CreateListingForm(forms.ModelForm):
@@ -138,6 +138,12 @@ class UserProfileForm(forms.ModelForm):
 
 
 class CheckoutOrderForm(forms.Form):
+    delivery_method = forms.ChoiceField(
+        choices=Delivery.DELIVERY_METHOD_CHOICES,
+        initial='CITY_COURIER',
+        label="Çatdırılma Üsulu (Kuryer / Karqo)",
+        widget=forms.RadioSelect(attrs={'class': 'form-check-input delivery-method-radio'})
+    )
     delivery_name = forms.CharField(
         max_length=128, 
         label="Qəbul Edən Şəxsin Adı və Soyadı",
@@ -162,6 +168,24 @@ class CheckoutOrderForm(forms.Form):
         label="Kuryer Üçün Xüsusi Qeyd (İstəyə görə)",
         widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'placeholder': 'Məs: Saat 18:00-dan sonra çatdırılsın'})
     )
+
+
+class DeliveryUpdateForm(forms.ModelForm):
+    class Meta:
+        model = Delivery
+        fields = [
+            'status', 'carrier', 'courier_name', 'courier_phone',
+            'tracking_code', 'estimated_delivery_date', 'hub_notes'
+        ]
+        widgets = {
+            'status': forms.Select(attrs={'class': 'form-select form-select-sm'}),
+            'carrier': forms.Select(attrs={'class': 'form-select form-select-sm'}),
+            'courier_name': forms.TextInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'Məs: Rəşad Məmmədov'}),
+            'courier_phone': forms.TextInput(attrs={'class': 'form-control form-control-sm', 'placeholder': '+994 50 000 00 00'}),
+            'tracking_code': forms.TextInput(attrs={'class': 'form-control form-control-sm', 'placeholder': 'Boş buraxsanız avtomatik yaradılar'}),
+            'estimated_delivery_date': forms.DateInput(attrs={'class': 'form-control form-control-sm', 'type': 'date'}),
+            'hub_notes': forms.Textarea(attrs={'class': 'form-control form-control-sm', 'rows': 2, 'placeholder': 'Anbar yoxlanışı / kuryer qeydi...'}),
+        }
 
 
 class WalletDepositForm(forms.Form):
