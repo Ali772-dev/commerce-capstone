@@ -10,6 +10,7 @@ SUPPORTED_LANG_CODES = {item["code"] for item in SUPPORTED_LANGUAGES}
 TRANSLATIONS = {
     "az": {
         "site_tagline": "Onlayn Hərrac Platforması",
+        "ticker_live": "CANLI",
         "nav_auctions": "Hərraclar",
         "nav_auto_galleries": "Avto Qalereyalar",
         "nav_archive": "Arxiv",
@@ -57,6 +58,7 @@ TRANSLATIONS = {
     },
     "en": {
         "site_tagline": "Online Auction Platform",
+        "ticker_live": "LIVE",
         "nav_auctions": "Auctions",
         "nav_auto_galleries": "Auto Galleries",
         "nav_archive": "Sold Archive",
@@ -104,6 +106,7 @@ TRANSLATIONS = {
     },
     "ru": {
         "site_tagline": "Онлайн-Аукцион Платформа",
+        "ticker_live": "ОНЛАЙН",
         "nav_auctions": "Аукционы",
         "nav_auto_galleries": "Автосалоны",
         "nav_archive": "Архив",
@@ -151,6 +154,7 @@ TRANSLATIONS = {
     },
     "tr": {
         "site_tagline": "Online Açık Artırma Platformu",
+        "ticker_live": "CANLI",
         "nav_auctions": "Açık Artırmalar",
         "nav_auto_galleries": "Oto Galeriler",
         "nav_archive": "Arşiv",

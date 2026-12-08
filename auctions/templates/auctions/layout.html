@@ -350,7 +350,7 @@
         <div class="fs-ticker-track">
             {% for b in live_ticker_bids %}
                 <a href="{% url 'listing' b.listing.id %}" class="fs-ticker-item">
-                    <span class="badge bg-danger rounded-pill me-1" style="font-size: 0.62rem;">CANLI</span>
+                    <span class="badge bg-danger rounded-pill me-1" style="font-size: 0.62rem;">{{ t.ticker_live|default:"CANLI" }}</span>
                     <strong>{{ b.listing.title|truncatechars:28 }}</strong>
                     <span class="text-warning fw-bold ms-1">{{ b.amount }} ₼</span>
                     <span class="text-white-50 ms-1">({{ b.bidder.username }})</span>
