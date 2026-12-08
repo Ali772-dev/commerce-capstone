@@ -84,6 +84,8 @@ class User(AbstractUser):
         max_length=20, choices=SUBSCRIPTION_CHOICES, default='FREE', verbose_name="Aylıq Abunəlik Paketi"
     )
     subscription_expires_at = models.DateTimeField(null=True, blank=True, verbose_name="Abunəliyin bitmə tarixi")
+    last_wheel_spin_at = models.DateTimeField(null=True, blank=True, verbose_name="Son Bonus Çarxı fırlatma vaxtı")
+    free_vip_credits = models.PositiveIntegerField(default=0, verbose_name="Pulsuz VIP Kupon Sayı")
 
     @property
     def active_subscription_plan(self):
@@ -220,6 +222,7 @@ class Listing(models.Model):
     min_increment = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('1.00'), verbose_name="Minimum artım addımı (AZN)")
     image = models.ImageField(upload_to='images/', blank=True, null=True, verbose_name="Əsas şəkil")
     image_url = models.URLField(max_length=500, blank=True, null=True, verbose_name="Şəkil URL")
+    video_url = models.URLField(max_length=500, blank=True, null=True, verbose_name="YouTube Video Linki (Baxış videosu)")
     category = models.CharField(max_length=64, choices=CATEGORY_CHOICES, blank=True, null=True, verbose_name="Kateqoriya")  
     is_active = models.BooleanField(default=True, verbose_name="Aktivdir")
     creator = models.ForeignKey(User, on_delete=models.CASCADE, related_name="listings", verbose_name="Satıcı")
@@ -300,6 +303,16 @@ class Listing(models.Model):
                 pass
         if self.image_url:
             return self.image_url
+        return None
+
+    @property
+    def youtube_embed_url(self):
+        if not self.video_url:
+            return None
+        import re
+        m = re.search(r'(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})', self.video_url)
+        if m:
+            return f"https://www.youtube.com/embed/{m.group(1)}"
         return None
 
     @property

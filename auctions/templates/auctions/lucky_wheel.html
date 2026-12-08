@@ -1,0 +1,174 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}Gündəlik Bonus Çarxı — Pulsuz VIP &amp; Balans | FireSale{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 text-center">
+            <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 bg-white">
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-bold mx-auto mb-2">
+                    <i class="bi bi-gift-fill me-1"></i> GÜNDƏLİK BONUS ÇARXI
+                </span>
+                <h1 class="h3 fw-bold text-dark mb-1">Çarxı Fırlat — Pulsuz VIP &amp; Bonus Qazan!</h1>
+                <p class="text-muted small mb-4">
+                    Hər gün 1 dəfə pulsuz şansını yoxla: <strong>Pulsuz 7 Gün VIP</strong>, <strong>+25 ₼</strong>, <strong>+10 ₼</strong> və <strong>+5 ₼</strong> bonuslar səni gözləyir!
+                </p>
+
+                <div class="d-flex justify-content-center gap-3 flex-wrap mb-4 small">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
+                        Cüzdan: <strong id="wheelBalance">{{ user.deposit_balance }} ₼</strong>
+                    </span>
+                    <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill px-3 py-2">
+                        <i class="bi bi-star-fill text-warning me-1"></i> Pulsuz VIP Kuponu: <strong id="wheelVipCount">{{ user.free_vip_credits }}</strong>
+                    </span>
+                </div>
+
+                <!-- Pointer + Canvas Wheel -->
+                <div class="position-relative d-inline-block mx-auto mb-4">
+                    <div style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); z-index: 5; font-size: 2rem; color: #ef4444; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">
+                        <i class="bi bi-caret-down-fill"></i>
+                    </div>
+                    <canvas id="luckyWheelCanvas" width="320" height="320" style="max-width: 100%; border-radius: 50%; box-shadow: 0 10px 30px rgba(15,23,42,0.2);"></canvas>
+                </div>
+
+                <div id="wheelResultBox" class="alert alert-success rounded-4 fw-semibold small d-none mb-3"></div>
+
+                <div>
+                    <button type="button" id="spinWheelBtn"
+                            class="btn btn-lg rounded-pill px-5 py-3 fw-bold text-white shadow"
+                            style="background: linear-gradient(135deg, #ff3b1f, #ff8c00); border: none;"
+                            {% if not can_spin %}disabled{% endif %}>
+                        <i class="bi bi-arrow-repeat me-2"></i>
+                        {% if can_spin %}Çarxı Fırlat!{% else %}Bu gün artıq fırlatmısınız{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script>
+(function () {
+    const prizes = [
+        { label: "+5 ₼ Bonus", color: "#2563eb" },
+        { label: "Pulsuz VIP", color: "#f59e0b" },
+        { label: "+10 ₼ Bonus", color: "#10b981" },
+        { label: "Pulsuz VIP", color: "#ff4d00" },
+        { label: "+25 ₼ Bonus", color: "#8b5cf6" },
+        { label: "+2% Etibar", color: "#ec4899" }
+    ];
+
+    const canvas = document.getElementById('luckyWheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const btn = document.getElementById('spinWheelBtn');
+    const resultBox = document.getElementById('wheelResultBox');
+    const balEl = document.getElementById('wheelBalance');
+    const vipEl = document.getElementById('wheelVipCount');
+
+    const num = prizes.length;
+    const arc = (2 * Math.PI) / num;
+    let currentAngle = 0;
+    let spinning = false;
+
+    function drawWheel(angle) {
+        ctx.clearRect(0, 0, 320, 320);
+        for (let i = 0; i < num; i++) {
+            const start = angle + i * arc;
+            const end = start + arc;
+            ctx.beginPath();
+            ctx.moveTo(160, 160);
+            ctx.arc(160, 160, 152, start, end);
+            ctx.closePath();
+            ctx.fillStyle = prizes[i].color;
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(160, 160);
+            ctx.rotate(start + arc / 2);
+            ctx.textAlign = "right";
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 13px Inter, sans-serif";
+            ctx.fillText(prizes[i].label, 138, 5);
+            ctx.restore();
+        }
+        // Center hub
+        ctx.beginPath();
+        ctx.arc(160, 160, 24, 0, 2 * Math.PI);
+        ctx.fillStyle = "#0f172a";
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+    }
+
+    drawWheel(currentAngle);
+
+    function getCsrf() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    btn.addEventListener('click', async function () {
+        if (spinning) return;
+        spinning = true;
+        btn.disabled = true;
+        resultBox.classList.add('d-none');
+
+        try {
+            const resp = await fetch("{% url 'lucky_wheel_spin' %}", {
+                method: "POST",
+                headers: { "X-CSRFToken": getCsrf() }
+            });
+            const data = await resp.json();
+            if (!resp.ok || !data.ok) {
+                resultBox.className = "alert alert-warning rounded-4 fw-semibold small mb-3";
+                resultBox.textContent = data.error || "Xəta baş verdi.";
+                resultBox.classList.remove('d-none');
+                spinning = false;
+                return;
+            }
+
+            // Target pointer is at -Math.PI/2 (top)
+            const targetSliceCenter = data.index * arc + arc / 2;
+            const targetAngle = (Math.PI * 1.5 - targetSliceCenter) + (2 * Math.PI * 6);
+            const startAngle = currentAngle;
+            const duration = 3600;
+            const startTime = performance.now();
+
+            function animate(now) {
+                const elapsed = now - startTime;
+                const t = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - t, 3);
+                currentAngle = startAngle + (targetAngle - startAngle) * ease;
+                drawWheel(currentAngle);
+                if (t < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    spinning = false;
+                    resultBox.className = "alert alert-success rounded-4 fw-semibold small mb-3";
+                    resultBox.textContent = data.message;
+                    resultBox.classList.remove('d-none');
+                    if (balEl) balEl.textContent = data.new_balance + " ₼";
+                    if (vipEl) vipEl.textContent = data.free_vip_credits;
+                    if (typeof confetti === 'function') {
+                        confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+                    }
+                    {% if user.is_admin_user %}
+                    btn.disabled = false;
+                    {% endif %}
+                }
+            }
+            requestAnimationFrame(animate);
+        } catch (e) {
+            spinning = false;
+            btn.disabled = false;
+        }
+    });
+})();
+</script>
+{% endblock %}

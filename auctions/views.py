@@ -2117,6 +2117,28 @@ def promote_vip_view(request, listing_id):
         return redirect("listing", listing_id=listing_id)
 
     if request.method == "POST":
+        use_free_vip = request.POST.get("use_free_vip") == "1"
+        user = request.user
+
+        if use_free_vip and user.free_vip_credits > 0:
+            days = 7
+            with transaction.atomic():
+                user.free_vip_credits -= 1
+                user.save(update_fields=['free_vip_credits'])
+                base_time = listing_obj.vip_until if (listing_obj.vip_until and listing_obj.vip_until > timezone.now()) else timezone.now()
+                listing_obj.is_vip = True
+                listing_obj.vip_until = base_time + timezone.timedelta(days=days)
+                listing_obj.save(update_fields=['is_vip', 'vip_until'])
+                Notification.objects.create(
+                    recipient=user,
+                    notification_type='payment',
+                    title=f"Pulsuz VIP Aktivdir: '{listing_obj.title}'",
+                    message="Bonus Çarxından qazandığınız Pulsuz VIP kuponu ilə elanınız 7 günlük önə çıxarıldı!",
+                    listing=listing_obj
+                )
+            messages.success(request, f"Əla! Pulsuz VIP kuponunuzla '{listing_obj.title}' 7 günlük VIP olaraq önə çıxarıldı (0 ₼)!")
+            return redirect("listing", listing_id=listing_id)
+
         vip_packages = {
             "3": (3, Decimal("10.00")),
             "7": (7, Decimal("20.00")),
@@ -2124,7 +2146,6 @@ def promote_vip_view(request, listing_id):
         }
         days_key = request.POST.get("days", "7")
         days, price = vip_packages.get(days_key, (7, Decimal("20.00")))
-        user = request.user
 
         if user.deposit_balance < price:
             messages.error(
@@ -2220,6 +2241,90 @@ def legal_view(request):
 def faq_view(request):
     """Tez-tez Verilən Suallar (FAQ) və Kömək Mərkəzi."""
     return render(request, "auctions/faq.html")
+
+
+# ==============================================================================
+# GÜNDƏLİK BONUS ÇARXI (LUCKY WHEEL — PULSUZ VIP & BALANS BONUSU)
+# ==============================================================================
+WHEEL_PRIZES = [
+    {"index": 0, "label": "+5 ₼ Bonus", "type": "cash", "amount": Decimal("5.00"), "color": "#2563eb"},
+    {"index": 1, "label": "Pulsuz VIP (7 gün)", "type": "vip", "amount": Decimal("0.00"), "color": "#f59e0b"},
+    {"index": 2, "label": "+10 ₼ Bonus", "type": "cash", "amount": Decimal("10.00"), "color": "#10b981"},
+    {"index": 3, "label": "Pulsuz VIP (7 gün)", "type": "vip", "amount": Decimal("0.00"), "color": "#ff4d00"},
+    {"index": 4, "label": "+25 ₼ Bonus", "type": "cash", "amount": Decimal("25.00"), "color": "#8b5cf6"},
+    {"index": 5, "label": "+2% Etibarlılıq", "type": "rep", "amount": Decimal("2.00"), "color": "#ec4899"},
+]
+
+
+@login_required
+def lucky_wheel_view(request):
+    """Gündəlik Bonus Çarxı səhifəsi."""
+    user = request.user
+    can_spin = True
+    if not user.is_admin_user and user.last_wheel_spin_at:
+        if (timezone.now() - user.last_wheel_spin_at).total_seconds() < 86400:
+            can_spin = False
+
+    return render(request, "auctions/lucky_wheel.html", {
+        "can_spin": can_spin,
+        "prizes": WHEEL_PRIZES,
+    })
+
+
+@login_required
+def lucky_wheel_spin_api(request):
+    """Bonus Çarxını fırladır və hədiyyəni (Balans / Pulsuz VIP / Etibarlılıq) dərhal hesaba əlavə edir."""
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "Yalnız POST sorğusu"}, status=405)
+
+    user = request.user
+    if not user.is_admin_user and user.last_wheel_spin_at:
+        secs = (timezone.now() - user.last_wheel_spin_at).total_seconds()
+        if secs < 86400:
+            hours_left = int((86400 - secs) // 3600) + 1
+            return JsonResponse({"ok": False, "error": f"Bu gün artıq fırlatmısınız. {hours_left} saat sonra yenidən cəhd edin!"}, status=400)
+
+    import random
+    prize = random.choice(WHEEL_PRIZES)
+
+    with transaction.atomic():
+        user.last_wheel_spin_at = timezone.now()
+        if prize["type"] == "cash":
+            user.deposit_balance += prize["amount"]
+            user.save(update_fields=['deposit_balance', 'last_wheel_spin_at'])
+            WalletTransaction.objects.create(
+                user=user,
+                transaction_type='DEPOSIT',
+                amount=prize["amount"],
+                balance_after=user.deposit_balance,
+                status='SUCCESS',
+                description=f"FireSale Gündəlik Bonus Çarxı hədiyyəsi: {prize['label']}"
+            )
+            detail_msg = f"Təbriklər! Cüzdanınıza +{prize['amount']} ₼ bonus əlavə edildi!"
+        elif prize["type"] == "vip":
+            user.free_vip_credits += 1
+            user.save(update_fields=['free_vip_credits', 'last_wheel_spin_at'])
+            detail_msg = "Təbriklər! 1 ədəd PULSUZ VIP Kuponu (7 günlük) qazandınız! İstənilən elanınızda 0 ₼ ilə aktivləşdirə bilərsiniz."
+        else:
+            user.reputation_score = min(Decimal('100.00'), user.reputation_score + prize["amount"])
+            user.save(update_fields=['reputation_score', 'last_wheel_spin_at'])
+            detail_msg = f"Təbriklər! Etibarlılıq balınız +2% artaraq {user.reputation_score}% oldu!"
+
+        Notification.objects.create(
+            recipient=user,
+            notification_type='payment',
+            title=f"Bonus Çarxı Hədiyyəsi: {prize['label']}",
+            message=detail_msg,
+        )
+
+    return JsonResponse({
+        "ok": True,
+        "index": prize["index"],
+        "label": prize["label"],
+        "message": detail_msg,
+        "new_balance": str(user.deposit_balance),
+        "free_vip_credits": user.free_vip_credits,
+    })
 
 
 # ==============================================================================

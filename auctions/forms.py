@@ -15,7 +15,8 @@ class CreateListingForm(forms.ModelForm):
             'buy_now_price',
             'min_increment',
             'deposit_percentage',
-            'image', 
+            'image',
+            'video_url',
             'category', 
             'end_time',
             'seller_name', 
@@ -75,6 +76,10 @@ class CreateListingForm(forms.ModelForm):
             'image': forms.ClearableFileInput(attrs={
                 'class': 'form-control',
                 'accept': 'image/*'
+            }),
+            'video_url': forms.URLInput(attrs={
+                'placeholder': 'https://www.youtube.com/watch?v=... (İstəyə görə)',
+                'class': 'form-control'
             }),
             'category': forms.Select(attrs={
                 'class': 'form-select',
@@ -142,6 +147,7 @@ class CreateListingForm(forms.ModelForm):
             'min_increment': 'Minimum Artım Addımı (₼ AZN - BR-4)',
             'deposit_percentage': 'Tələb Olunan Beh / Depozit Faizi (%)',
             'image': 'Əsas Şəkil',
+            'video_url': 'YouTube Baxış Videosu (İstəyə görə)',
             'category': 'Kateqoriya',
             'end_time': 'Hərracın Dəqiq Bitmə Vaxtı (BR-5, BR-6)',
             'seller_name': 'Satıcının Adı',

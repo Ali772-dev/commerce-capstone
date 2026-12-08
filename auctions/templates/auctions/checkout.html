@@ -362,6 +362,17 @@
         </div>
     </div>
 
+    <!-- 🎉 Qalibiyyət Konfetti Animasiyası (Copart modeli) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script>
+        window.addEventListener('load', function () {
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 95, spread: 70, origin: { y: 0.6 } });
+                setTimeout(() => confetti({ particleCount: 65, spread: 90, origin: { y: 0.5 } }), 350);
+            }
+        });
+    </script>
+
     {% else %}
     <!-- ============================================== -->
     <!-- PENDING PAYMENT: CHECKOUT FORM                 -->
