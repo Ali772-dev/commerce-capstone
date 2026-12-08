@@ -214,6 +214,9 @@ def register(request):
                 "message": "Qeydiyyat zamanı xəta baş verdi. Zəhmət olmasa yenidən yoxlayın."
             })
 
+        from .emails import send_welcome_email
+        send_welcome_email(user, request=request, auth_method="register", async_send=True)
+
         login(request, user)
         messages.success(request, f"Qeydiyyatınız uğurla tamamlandı! Rolunuz: {user.get_role_display()}")
         return HttpResponseRedirect(reverse("index"))
@@ -344,9 +347,25 @@ def google_oauth_callback(request):
         terms_accepted=True,
         terms_accepted_at=timezone.now(),
     )
+    from .emails import send_welcome_email
+    send_welcome_email(user, request=request, auth_method="google", async_send=True)
+
     login(request, user)
     messages.success(request, f"Google hesabınızla FireSale-də yeni hesab yaradıldı və daxil oldunuz! ({user.username})")
     return redirect("index")
+
+
+@login_required
+def welcome_email_preview(request):
+    """Admin üçün Xoş Gəlmisiniz e-poçt şablonunun canlı önizləməsi."""
+    if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, "role", "") == "ADMIN"):
+        return redirect("index")
+    from .emails import build_welcome_email_context
+    site_url = request.build_absolute_uri("/").rstrip("/")
+    if "onrender.com" in site_url and site_url.startswith("http://"):
+        site_url = site_url.replace("http://", "https://", 1)
+    ctx = build_welcome_email_context(request.user, site_url=site_url, auth_method="google")
+    return render(request, "auctions/emails/welcome_email.html", ctx)
 
 
 def social_auth_view(request, provider):

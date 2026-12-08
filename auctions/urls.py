@@ -58,6 +58,7 @@ urlpatterns = [
     path("manage/reports/", views.admin_reports_view, name="admin_reports"),
     path("manage/deliveries/", views.admin_deliveries_view, name="admin_deliveries"),
     path("manage/analytics/", views.admin_analytics_view, name="admin_analytics"),
+    path("manage/email-preview/", views.welcome_email_preview, name="welcome_email_preview"),
 
     # Admin actions (FT-7)
     path("manage/toggle-user/<int:user_id>/", views.toggle_user_status, name="toggle_user_status"),

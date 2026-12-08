@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FireSale-ə Xoş Gəlmisiniz!</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f1f5f9; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f5f9; padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <!-- Main Container -->
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 10px 30px rgba(15,23,42,0.08);">
+
+          <!-- Top Flame Accent Bar -->
+          <tr>
+            <td style="height:6px; background:linear-gradient(90deg, #f97316 0%, #ef4444 50%, #f59e0b 100%); font-size:0; line-height:0;">&nbsp;</td>
+          </tr>
+
+          <!-- Hero Header -->
+          <tr>
+            <td style="background-color:#0f172a; padding:32px 32px 28px 32px; text-align:center;">
+              <div style="display:inline-block; background:linear-gradient(135deg, #f97316, #ef4444); color:#ffffff; font-weight:800; font-size:20px; letter-spacing:0.5px; padding:8px 18px; border-radius:999px; margin-bottom:16px;">
+                &#128293; FireSale
+              </div>
+              <h1 style="margin:0 0 10px 0; color:#ffffff; font-size:26px; font-weight:800; line-height:1.25;">
+                Xoş gəlmisiniz, {{ display_name }}! &#127881;
+              </h1>
+              <p style="margin:0; color:#cbd5e1; font-size:15px; line-height:1.6;">
+                {% if auth_method == "google" %}
+                  Google hesabınızla <strong style="color:#ffffff;">FireSale</strong> onlayn hərrac platformasına uğurla qoşuldunuz.
+                {% else %}
+                  <strong style="color:#ffffff;">FireSale</strong> onlayn hərrac platformasında hesabınız uğurla yaradıldı.
+                {% endif %}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Account Summary Strip -->
+          <tr>
+            <td style="padding:24px 32px 8px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;">
+                <tr>
+                  <td width="34%" style="padding:14px 10px; text-align:center; border-right:1px solid #e2e8f0;">
+                    <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.6px; color:#64748b; font-weight:700;">İstifadəçi adı</div>
+                    <div style="font-size:14px; font-weight:800; color:#0f172a; margin-top:4px;">@{{ user.username }}</div>
+                  </td>
+                  <td width="33%" style="padding:14px 10px; text-align:center; border-right:1px solid #e2e8f0;">
+                    <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.6px; color:#64748b; font-weight:700;">İlkin Balans</div>
+                    <div style="font-size:15px; font-weight:800; color:#16a34a; margin-top:4px;">{{ user.deposit_balance }} &#8380;</div>
+                  </td>
+                  <td width="33%" style="padding:14px 10px; text-align:center;">
+                    <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.6px; color:#64748b; font-weight:700;">Etibarlılıq</div>
+                    <div style="font-size:15px; font-weight:800; color:#2563eb; margin-top:4px;">{{ user.reputation_score }}%</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Offers & Privileges Section -->
+          <tr>
+            <td style="padding:20px 32px 12px 32px;">
+              <h2 style="margin:0 0 14px 0; font-size:18px; font-weight:800; color:#0f172a;">
+                &#127873; Sizi gözləyən xüsusi təkliflər və üstünlüklər
+              </h2>
+
+              <!-- Offer 1 -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:10px; background-color:#fff7ed; border:1px solid #fed7aa; border-radius:10px;">
+                <tr>
+                  <td style="padding:14px 16px;">
+                    <div style="font-size:14px; font-weight:800; color:#c2410c;">&#127920; Gündəlik Şans Çarxı — Pulsuz VIP &amp; Bonus</div>
+                    <div style="font-size:13px; color:#7c2d12; margin-top:4px; line-height:1.5;">
+                      Hər gün şans çarxını pulsuz fırladın, balans bonusu və elanınızı önə çıxarmaq üçün <strong>Pulsuz VIP</strong> qazanın.
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Offer 2 -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:10px; background-color:#eff6ff; border:1px solid #bfdbfe; border-radius:10px;">
+                <tr>
+                  <td style="padding:14px 16px;">
+                    <div style="font-size:14px; font-weight:800; color:#1d4ed8;">&#128663; Rəsmi Avto-Qalereyalar &amp; Ekspert Yoxlanışı</div>
+                    <div style="font-size:13px; color:#1e3a8a; margin-top:4px; line-height:1.5;">
+                      VIN yoxlanışlı avtomobillər, premium elektronika və nadir məhsullara canlı hərracda təklif verin və ya "İndi Al" ilə dərhal əldə edin.
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Offer 3 -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:10px; background-color:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px;">
+                <tr>
+                  <td style="padding:14px 16px;">
+                    <div style="font-size:14px; font-weight:800; color:#15803d;">&#128737;&#65039; 100% Escrow &amp; FireSale Hub Zəmanəti</div>
+                    <div style="font-size:13px; color:#14532d; margin-top:4px; line-height:1.5;">
+                      Ödənişiniz məhsul FireSale Hub-da yoxlanılıb sizə təhvil verilənə qədər təhlükəsiz depozitdə saxlanılır.
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Offer 4 -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#faf5ff; border:1px solid #e9d5ff; border-radius:10px;">
+                <tr>
+                  <td style="padding:14px 16px;">
+                    <div style="font-size:14px; font-weight:800; color:#7e22ce;">&#9889; Unlimited Plan — Cəmi 2% Komissiya</div>
+                    <div style="font-size:13px; color:#581c87; margin-top:4px; line-height:1.5;">
+                      Satıcılar üçün limitsiz elan yerləşdirmə və standart 5% əvəzinə cəmi <strong>2% komissiya</strong> üstünlüyü.
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          {% if featured_listings %}
+          <!-- Live Hot Auctions Preview -->
+          <tr>
+            <td style="padding:16px 32px 8px 32px;">
+              <h2 style="margin:0 0 12px 0; font-size:17px; font-weight:800; color:#0f172a;">
+                &#128293; Hazırda aktiv olan isti hərraclar
+              </h2>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                {% for item in featured_listings %}
+                <tr>
+                  <td style="padding:10px 12px; border:1px solid #e2e8f0; border-radius:10px; background-color:#ffffff;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td style="font-size:14px; font-weight:700; color:#0f172a;">
+                          <a href="{{ site_url }}/listing/{{ item.id }}" style="color:#0f172a; text-decoration:none;">{{ item.title }}</a>
+                          <div style="font-size:12px; color:#64748b; font-weight:500; margin-top:2px;">{{ item.category|default:"Hərrac" }}</div>
+                        </td>
+                        <td align="right" style="white-space:nowrap;">
+                          <div style="font-size:15px; font-weight:800; color:#ea580c;">{{ item.current_price }} &#8380;</div>
+                          <a href="{{ site_url }}/listing/{{ item.id }}" style="font-size:12px; font-weight:700; color:#2563eb; text-decoration:none;">Bax &rarr;</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr><td style="height:8px; font-size:0; line-height:0;">&nbsp;</td></tr>
+                {% endfor %}
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- Primary CTA Buttons -->
+          <tr>
+            <td style="padding:16px 32px 28px 32px; text-align:center;">
+              <a href="{{ site_url }}/auctions/" style="display:inline-block; background:linear-gradient(135deg, #f97316, #ea580c); color:#ffffff; text-decoration:none; font-size:15px; font-weight:800; padding:14px 28px; border-radius:10px; margin:4px;">
+                Canlı Hərraclara Bax &rarr;
+              </a>
+              <a href="{{ site_url }}/lucky-wheel/" style="display:inline-block; background-color:#0f172a; color:#ffffff; text-decoration:none; font-size:14px; font-weight:700; padding:14px 22px; border-radius:10px; margin:4px;">
+                &#127920; Şans Çarxını Fırlat
+              </a>
+            </td>
+          </tr>
+
+          <!-- Rules & Policies Footer Section -->
+          <tr>
+            <td style="background-color:#f8fafc; border-top:1px solid #e2e8f0; padding:24px 32px;">
+              <h3 style="margin:0 0 10px 0; font-size:14px; font-weight:800; color:#0f172a; text-transform:uppercase; letter-spacing:0.5px;">
+                &#128220; Platforma Qaydaları və Təhlükəsizlik
+              </h3>
+              <ul style="margin:0; padding-left:18px; color:#475569; font-size:12px; line-height:1.7;">
+                <li style="margin-bottom:4px;"><strong>Rəsmi Öhdəlik:</strong> Hərracda verilən hər bir təklif hüquqi öhdəlikdir. Qalib gəldikdə ödəniş müəyyən edilən müddətdə tamamlanmalıdır.</li>
+                <li style="margin-bottom:4px;"><strong>Yalnız Platforma Daxili Ödəniş:</strong> Təhlükəsizliyiniz üçün bütün ödənişləri FireSale Escrow sistemi üzərindən edin; kənar köçürmələrə zəmanət verilmir.</li>
+                <li style="margin-bottom:4px;"><strong>Ədalətli Hərrac:</strong> Süni qiymət artırma (shill bidding), saxta elan və çoxlu hesab açmaq qəti qadağandır və hesabın bloklanmasına səbəb olur.</li>
+                <li style="margin-bottom:4px;"><strong>Komissiya və Çatdırılma:</strong> Standart xidmət komissiyası 5% (Unlimited planda 2%), məhsullar FireSale Hub ekspert yoxlanışından sonra təhvil verilir.</li>
+                <li><strong>Hesab Təhlükəsizliyi:</strong> Giriş məlumatlarınızı heç kimlə paylaşmayın. FireSale komandası heç vaxt şifrənizi soruşmur.</li>
+              </ul>
+
+              <div style="margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0; text-align:center; font-size:12px; color:#64748b;">
+                <a href="{{ site_url }}/legal/" style="color:#2563eb; text-decoration:none; font-weight:600;">İstifadəçi Razılaşması &amp; Qaydalar</a>
+                &nbsp;&bull;&nbsp;
+                <a href="{{ site_url }}/faq/" style="color:#2563eb; text-decoration:none; font-weight:600;">Tez-tez Verilən Suallar</a>
+                &nbsp;&bull;&nbsp;
+                <a href="{{ site_url }}/plans/" style="color:#2563eb; text-decoration:none; font-weight:600;">Abunəlik Planları</a>
+                <p style="margin:10px 0 0 0; color:#94a3b8; font-size:11px;">
+                  Bu e-poçt {{ user.email }} ünvanı ilə FireSale-də qeydiyyatdan keçdiyiniz üçün avtomatik göndərilib.<br>
+                  &copy; 2026 FireSale Azerbaijan &bull; Bütün hüquqlar qorunur.
+                </p>
+              </div>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
