@@ -513,7 +513,7 @@
                     </div>
                 </div>
                 <div class="d-flex justify-content-between align-items-center" style="font-size: 0.72rem; opacity: 0.85;">
-                    <span><i class="bi bi-eye-fill text-warning me-1"></i> Hazırda <strong>{{ ai_analysis.live_viewers }} nəfər</strong> baxır</span>
+                    <span><i class="bi bi-eye-fill text-warning me-1"></i> Hazırda <strong id="liveViewersCount">{{ ai_analysis.live_viewers }}</strong> nəfər baxır</span>
                     <span>Dəqiqlik: <strong>{{ ai_analysis.confidence }}%</strong></span>
                 </div>
             </div>
@@ -1038,6 +1038,10 @@
                 const data = await response.json();
 
                 if (data.success) {
+                    if (typeof data.live_viewers !== 'undefined') {
+                        const vEl = document.getElementById('liveViewersCount');
+                        if (vEl) vEl.textContent = data.live_viewers;
+                    }
                     const newPrice = parseFloat(data.current_bid);
                     const newCount = data.bids_count;
                     const topBid = (data.bids && data.bids.length > 0) ? data.bids[0] : null;

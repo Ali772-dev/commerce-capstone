@@ -859,3 +859,16 @@ class DirectMessage(models.Model):
 
     def __str__(self):
         return f"{self.sender.username} -> {self.recipient.username}: {self.body[:30]}"
+
+
+class ListingPresence(models.Model):
+    """Elan səhifəsinə hazırda real vaxtda baxan unikal istifadəçilərin/sessiyaların izlənməsi."""
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name='active_viewers')
+    viewer_key = models.CharField(max_length=64)
+    last_seen = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        unique_together = ('listing', 'viewer_key')
+
+    def __str__(self):
+        return f"Listing #{self.listing_id} viewer {self.viewer_key[:8]}"

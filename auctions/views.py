@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.utils import timezone
 
-from .models import User, Listing, Comment, Watchlist, Bid, Notification, Follow, ProductImage, AuctionResult, Delivery, Report, WalletTransaction, AutoBid, Review, DirectMessage
+from .models import User, Listing, Comment, Watchlist, Bid, Notification, Follow, ProductImage, AuctionResult, Delivery, Report, WalletTransaction, AutoBid, Review, DirectMessage, ListingPresence
 from .forms import CreateListingForm, UserProfileForm, ReportForm, WalletDepositForm, WalletWithdrawForm, CheckoutOrderForm, DeliveryUpdateForm
 
 
@@ -799,7 +799,7 @@ def listing(request, listing_id):
         "required_deposit_next_bid": required_deposit_next_bid,
         "anti_sniping_enabled": product.anti_sniping_enabled,
         "anti_sniping_count": product.anti_sniping_count,
-        "ai_analysis": _build_ai_price_analysis(product, current_bid, len(all_bids)),
+        "ai_analysis": _build_ai_price_analysis(product, current_bid, len(all_bids), live_viewers=_track_live_viewers(request, product)),
     })
 
 
@@ -841,10 +841,13 @@ def listing_live_bids(request, listing_id):
     if product.end_time and product.is_active:
         seconds_left = max(0, int((product.end_time - timezone.now()).total_seconds()))
 
+    live_viewers = _track_live_viewers(request, product)
+
     return JsonResponse({
         'success': True,
         'listing_id': product.id,
         'is_active': product.is_active,
+        'live_viewers': live_viewers,
         'current_bid': str(current_bid),
         'next_min_bid': str(next_min_bid),
         'min_increment': str(product.min_increment),
@@ -906,8 +909,25 @@ def auto_galleries_view(request):
     })
 
 
-def _build_ai_price_analysis(product, current_bid, bid_count):
-    """FireSale AI Qiymət Analizi: təxmini yekun qiymət, rəqabət dərəcəsi və canlı maraq göstəricisi."""
+def _track_live_viewers(request, product):
+    """Elan səhifəsinə son 30 saniyədə real vaxtda baxan unikal ziyarətçilərin sayını qaytarır."""
+    if not request.session.session_key:
+        request.session.save()
+    viewer_key = f"u:{request.user.id}" if request.user.is_authenticated else f"s:{request.session.session_key}"
+    now = timezone.now()
+    cutoff = now - timezone.timedelta(seconds=30)
+
+    ListingPresence.objects.update_or_create(
+        listing=product,
+        viewer_key=viewer_key,
+        defaults={'last_seen': now},
+    )
+    ListingPresence.objects.filter(listing=product, last_seen__lt=cutoff).delete()
+    return ListingPresence.objects.filter(listing=product, last_seen__gte=cutoff).count()
+
+
+def _build_ai_price_analysis(product, current_bid, bid_count, live_viewers=1):
+    """FireSale AI Qiymət Analizi: təxmini yekun qiymət, rəqabət dərəcəsi və REAL canlı izləyici sayı."""
     base = Decimal(current_bid or product.starting_bid or Decimal('1.00'))
     inc = Decimal(product.min_increment or Decimal('1.00'))
 
@@ -924,8 +944,6 @@ def _build_ai_price_analysis(product, current_bid, bid_count):
     est_low = (base * low_mult).quantize(Decimal('1.00'))
     est_high = (base * high_mult).quantize(Decimal('1.00'))
     rec_bid = (base + inc * Decimal('2')).quantize(Decimal('0.01'))
-    watch_count = Watchlist.objects.filter(listing=product).count()
-    live_viewers = 6 + (product.id % 11) + bid_count * 2 + watch_count * 2
 
     return {
         "est_low": est_low,
@@ -934,7 +952,7 @@ def _build_ai_price_analysis(product, current_bid, bid_count):
         "heat_color": heat_color,
         "recommended_bid": rec_bid,
         "confidence": confidence,
-        "live_viewers": live_viewers,
+        "live_viewers": max(1, int(live_viewers or 1)),
     }
 
 
