@@ -2258,10 +2258,10 @@ def plans_view(request):
 # ==============================================================================
 @login_required
 def promote_vip_view(request, listing_id):
-    """Satıcı və ya Admin elanı VIP olaraq önə çıxarır (3 gün: 10 ₼, 7 gün: 20 ₼, 30 gün: 50 ₼)."""
+    """Yalnız elanın öz sahibi elanını VIP olaraq önə çıxara bilər (3 gün: 10 ₼, 7 gün: 20 ₼, 30 gün: 50 ₼)."""
     listing_obj = get_object_or_404(Listing, pk=listing_id)
-    if listing_obj.creator != request.user and not request.user.is_admin_user:
-        messages.error(request, "Yalnız elanın sahibi və ya admin VIP reklam əlavə edə bilər.")
+    if listing_obj.creator != request.user:
+        messages.error(request, "Yalnız öz yerləşdirdiyiniz elanı VIP olaraq önə çıxara bilərsiniz.")
         return redirect("listing", listing_id=listing_id)
 
     if request.method == "POST":
