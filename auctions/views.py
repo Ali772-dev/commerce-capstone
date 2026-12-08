@@ -201,6 +201,134 @@ def register(request):
         return render(request, "auctions/register.html")
 
 
+def google_oauth_login(request):
+    """Rəsmi Google OAuth 2.0 giriş ekranına yönləndirir."""
+    import os
+    import secrets
+    from urllib.parse import urlencode
+
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    if not client_id:
+        messages.error(request, "Google OAuth açarları (GOOGLE_CLIENT_ID) hələ serverə əlavə edilməyib.")
+        return redirect("login")
+
+    state = secrets.token_urlsafe(24)
+    request.session["google_oauth_state"] = state
+
+    redirect_uri = request.build_absolute_uri(reverse("google_oauth_callback"))
+    if "onrender.com" in redirect_uri and redirect_uri.startswith("http://"):
+        redirect_uri = redirect_uri.replace("http://", "https://", 1)
+
+    params = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "state": state,
+        "prompt": "select_account",
+    }
+    return redirect("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params))
+
+
+def google_oauth_callback(request):
+    """Google OAuth 2.0 callback: kodu token-ə çevirir, istifadəçini yaradır/daxil edir."""
+    import json
+    import os
+    import re
+    import secrets
+    from urllib.parse import urlencode
+    from urllib.request import Request, urlopen
+
+    error = request.GET.get("error")
+    if error:
+        messages.error(request, "Google ilə giriş ləğv edildi.")
+        return redirect("login")
+
+    state = request.GET.get("state")
+    expected_state = request.session.pop("google_oauth_state", None)
+    if not state or state != expected_state:
+        messages.error(request, "Təhlükəsizlik təsdiqi (OAuth state) uyğun gəlmədi. Yenidən cəhd edin.")
+        return redirect("login")
+
+    code = request.GET.get("code")
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    client_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+    if not code or not client_id or not client_secret:
+        messages.error(request, "Google OAuth konfiqurasiyası natamamdır.")
+        return redirect("login")
+
+    redirect_uri = request.build_absolute_uri(reverse("google_oauth_callback"))
+    if "onrender.com" in redirect_uri and redirect_uri.startswith("http://"):
+        redirect_uri = redirect_uri.replace("http://", "https://", 1)
+
+    try:
+        token_payload = urlencode({
+            "code": code,
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "redirect_uri": redirect_uri,
+            "grant_type": "authorization_code",
+        }).encode("utf-8")
+        token_req = Request(
+            "https://oauth2.googleapis.com/token",
+            data=token_payload,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        with urlopen(token_req, timeout=15) as resp:
+            token_data = json.loads(resp.read().decode("utf-8"))
+
+        access_token = token_data.get("access_token")
+        if not access_token:
+            raise ValueError("Access token alınmadı")
+
+        userinfo_req = Request(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        with urlopen(userinfo_req, timeout=15) as resp:
+            info = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        messages.error(request, "Google hesabı ilə əlaqə zamanı xəta baş verdi. Yenidən cəhd edin.")
+        return redirect("login")
+
+    email = (info.get("email") or "").strip().lower()
+    if not email:
+        messages.error(request, "Google hesabınızdan e-poçt ünvanı alına bilmədi.")
+        return redirect("login")
+
+    existing_user = User.objects.filter(email__iexact=email).first()
+    if existing_user:
+        if existing_user.is_blocked:
+            messages.error(request, "Hesabınız administrator tərəfindən bloklanıb.")
+            return redirect("login")
+        login(request, existing_user)
+        messages.success(request, f"Google hesabınızla uğurla daxil oldunuz, {existing_user.username}!")
+        return redirect("index")
+
+    base_username = re.sub(r'[^a-zA-Z0-9_]', '_', email.split('@')[0]).strip('_') or "google_user"
+    username = base_username[:24]
+    counter = 1
+    while User.objects.filter(username__iexact=username).exists():
+        username = f"{base_username[:20]}_{counter}"
+        counter += 1
+
+    user = User.objects.create_user(
+        username=username,
+        email=email,
+        password=secrets.token_urlsafe(24),
+        first_name=(info.get("given_name") or "")[:30],
+        last_name=(info.get("family_name") or "")[:30],
+        role="BUYER",
+        deposit_balance=Decimal("500.00"),
+        reputation_score=Decimal("100.00"),
+        terms_accepted=True,
+        terms_accepted_at=timezone.now(),
+    )
+    login(request, user)
+    messages.success(request, f"Google hesabınızla FireSale-də yeni hesab yaradıldı və daxil oldunuz! ({user.username})")
+    return redirect("index")
+
+
 def social_auth_view(request, provider):
     """Google (Gmail) və Apple (iOS) vasitəsilə sürətli giriş və avtomatik qeydiyyat."""
     if provider not in ['google', 'apple']:

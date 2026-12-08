@@ -1,8 +1,8 @@
-<!-- Social Auth Buttons (Google / Gmail & Apple / iOS) -->
+<!-- Official Google (Gmail) OAuth 2.0 Sign-In Button -->
 <div class="d-grid gap-2 mb-3">
-    <button type="button" class="btn btn-light border d-flex align-items-center justify-content-center gap-2 py-2 fw-semibold shadow-sm"
-            style="border-radius: 10px; background: #fff; color: #1f2937;"
-            data-bs-toggle="modal" data-bs-target="#googleAuthModal">
+    <a href="{% url 'google_oauth_login' %}"
+       class="btn btn-light border d-flex align-items-center justify-content-center gap-2 py-2 fw-semibold shadow-sm text-decoration-none"
+       style="border-radius: 10px; background: #fff; color: #1f2937;">
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
             <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -10,113 +10,11 @@
             <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
         </svg>
         <span>{{ t.auth_google_btn }}</span>
-    </button>
-
-    <button type="button" class="btn btn-dark d-flex align-items-center justify-content-center gap-2 py-2 fw-semibold shadow-sm"
-            style="border-radius: 10px; background: #000000; border-color: #000000;"
-            data-bs-toggle="modal" data-bs-target="#appleAuthModal">
-        <i class="bi bi-apple fs-5" style="line-height: 1;"></i>
-        <span>{{ t.auth_apple_btn }}</span>
-    </button>
+    </a>
 </div>
 
 <div class="d-flex align-items-center gap-2 my-3">
     <hr class="flex-grow-1 m-0 text-muted">
     <span class="small text-muted">{{ t.auth_or }}</span>
     <hr class="flex-grow-1 m-0 text-muted">
-</div>
-
-<!-- Modal: Google (Gmail) Sign-In -->
-<div class="modal fade" id="googleAuthModal" tabindex="-1" aria-labelledby="googleAuthModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow-lg">
-            <div class="modal-header border-0 pb-0">
-                <div class="d-flex align-items-center gap-2">
-                    <svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true">
-                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-                    </svg>
-                    <h5 class="modal-title fw-bold" id="googleAuthModalLabel">Google (Gmail) ilə Giriş</h5>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
-            </div>
-            <form method="post" action="{% url 'social_auth' 'google' %}">
-                {% csrf_token %}
-                <div class="modal-body text-start">
-                    <p class="small text-muted mb-3">
-                        <strong>FireSale</strong> hesabınıza Gmail ünvanınızla sürətli daxil olun və ya avtomatik yeni hesab yaradın.
-                    </p>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-secondary">Gmail Ünvanı</label>
-                        <input type="email" name="email" class="form-control" placeholder="ad.soyad@gmail.com" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-secondary">Ad və Soyad (Yeni hesab üçün)</label>
-                        <input type="text" name="full_name" class="form-control" placeholder="Məs: Kərim Həsənov">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold text-secondary">Rol (Yeni hesab üçün)</label>
-                        <select name="role" class="form-select form-select-sm">
-                            <option value="BUYER" selected>Alıcı (Təklif verən)</option>
-                            <option value="SELLER">Satıcı (Hərrac açan)</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Ləğv et</button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
-                        Google ilə Davam Et
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Modal: Apple (iOS) Sign-In -->
-<div class="modal fade" id="appleAuthModal" tabindex="-1" aria-labelledby="appleAuthModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4 shadow-lg">
-            <div class="modal-header border-0 pb-0">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-dark text-white" style="width: 32px; height: 32px;">
-                        <i class="bi bi-apple"></i>
-                    </span>
-                    <h5 class="modal-title fw-bold" id="appleAuthModalLabel">Apple ID (iOS) ilə Giriş</h5>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Bağla"></button>
-            </div>
-            <form method="post" action="{% url 'social_auth' 'apple' %}">
-                {% csrf_token %}
-                <div class="modal-body text-start">
-                    <p class="small text-muted mb-3">
-                        iPhone / iPad / Mac cihazınızdakı <strong>Apple ID (iCloud)</strong> hesabınızla <strong>FireSale</strong>-ə təhlükəsiz daxil olun.
-                    </p>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-secondary">Apple ID (iCloud / E-poçt)</label>
-                        <input type="email" name="email" class="form-control" placeholder="ad.soyad@icloud.com" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold text-secondary">Ad və Soyad (Yeni hesab üçün)</label>
-                        <input type="text" name="full_name" class="form-control" placeholder="Məs: Kərim Həsənov">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold text-secondary">Rol (Yeni hesab üçün)</label>
-                        <select name="role" class="form-select form-select-sm">
-                            <option value="BUYER" selected>Alıcı (Təklif verən)</option>
-                            <option value="SELLER">Satıcı (Hərrac açan)</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Ləğv et</button>
-                    <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold">
-                        <i class="bi bi-apple me-1"></i> Apple ilə Davam Et
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
 </div>
