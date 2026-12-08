@@ -103,8 +103,20 @@ def login_view(request):
         return redirect("index")
 
     if request.method == "POST":
+        from django.core.cache import cache
+
         identifier = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
+
+        # Brute-Force müdafiəsi: 5 yanlış cəhddən sonra 10 dəqiqə blokla
+        xff = request.META.get("HTTP_X_FORWARDED_FOR", "")
+        client_ip = (xff.split(",")[0].strip() if xff else request.META.get("REMOTE_ADDR", "unknown"))
+        rate_key = f"login_fail:{client_ip}:{identifier.lower()[:64]}"
+        fail_count = cache.get(rate_key, 0)
+        if fail_count >= 5:
+            return render(request, "auctions/login.html", {
+                "message": "Çox sayda yanlış şifrə cəhdi! Təhlükəsizlik məqsədilə giriş 10 dəqiqəlik məhdudlaşdırıldı."
+            })
 
         # FT-2: E-poçt və ya istifadəçi adı ilə giriş
         username = identifier
@@ -122,12 +134,20 @@ def login_view(request):
                     "message": "Hesabınız sistem inzibatçısı tərəfindən bloklanmışdır. Ətraflı məlumat üçün əlaqə saxlayın."
                 })
 
+            cache.delete(rate_key)
             login(request, user)
             messages.success(request, f"Xoş gəldiniz, {user.username}!")
             return HttpResponseRedirect(reverse("index"))
         else:
+            new_count = fail_count + 1
+            cache.set(rate_key, new_count, timeout=600)
+            remaining = max(0, 5 - new_count)
+            if remaining == 0:
+                msg = "5 dəfə yanlış şifrə daxil edildi. Təhlükəsizlik məqsədilə giriş 10 dəqiqəlik bloklandı."
+            else:
+                msg = f"İstifadəçi adı/e-poçt və ya şifrə yanlışdır. (Qalan cəhd: {remaining})"
             return render(request, "auctions/login.html", {
-                "message": "İstifadəçi adı/e-poçt və ya şifrə yanlışdır."
+                "message": msg
             })
     else:
         return render(request, "auctions/login.html")
@@ -173,7 +193,7 @@ def register(request):
                 "message": "Bu e-poçt ünvanı ilə artıq qeydiyyat mövcuddur (BR-1)."
             })
 
-        if role not in ['BUYER', 'SELLER', 'ADMIN']:
+        if role not in ['BUYER', 'SELLER']:
             role = 'BUYER'
 
         try:

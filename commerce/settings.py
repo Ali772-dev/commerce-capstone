@@ -34,7 +34,23 @@ SECRET_KEY = os.environ.get('SECRET_KEY', '6ps8j!crjgrxt34cqbqn7x&b3y%(fny8k8nh2
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('1', 'true', 'yes')
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = 'login'
-ALLOWED_HOSTS = ['*']
+
+_env_hosts = os.environ.get('ALLOWED_HOSTS', '').strip()
+if _env_hosts:
+    ALLOWED_HOSTS = [h.strip() for h in _env_hosts.split(',') if h.strip()]
+elif DEBUG:
+    ALLOWED_HOSTS = ['*']
+else:
+    ALLOWED_HOSTS = [
+        'firesale-az.onrender.com',
+        'firesale.az',
+        'www.firesale.az',
+        '127.0.0.1',
+        'localhost',
+    ]
+    _rh = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+    if _rh and _rh not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_rh)
 import os
 
 MEDIA_URL = '/media/'
@@ -186,3 +202,18 @@ if _custom_domain:
             CSRF_TRUSTED_ORIGINS.append(f'https://www.{_d}')
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Production Security Hardening (HTTPS Cookies, HSTS, XSS & Clickjacking Protection)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
