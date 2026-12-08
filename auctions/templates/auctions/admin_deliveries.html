@@ -139,8 +139,8 @@
                                 <form method="post" action="{% url 'admin_deliveries' %}">
                                     {% csrf_token %}
                                     <input type="hidden" name="delivery_id" value="{{ d.id }}">
-                                    <button type="submit" name="action" value="receive_at_hub" class="btn btn-success btn-sm rounded-pill fw-bold" title="Məhsul anbara çatdı — 5% komissiya tutub satıcıya köçür">
-                                        <i class="bi bi-building-check me-1"></i> Anbara Çatdı (-5% komissiya)
+                                    <button type="submit" name="action" value="receive_at_hub" class="btn btn-success btn-sm rounded-pill fw-bold" title="Məhsul anbara çatdı — komissiya tutub satıcıya köçür">
+                                        <i class="bi bi-building-check me-1"></i> Anbara Çatdı (-{{ d.auction_result.listing.creator.get_commission_rate|floatformat:0 }}% komissiya)
                                     </button>
                                 </form>
                                 <form method="post" action="{% url 'admin_deliveries' %}" onsubmit="return confirm('Məhsul yoxlanışdan keçmədiyi üçün pul alıcıya geri qaytarılsın?');">

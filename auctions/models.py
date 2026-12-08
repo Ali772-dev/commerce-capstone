@@ -107,6 +107,12 @@ class User(AbstractUser):
             return True
         return self.get_active_listings_count() < limit
 
+    def get_commission_rate(self):
+        """Limitsiz paket sahibləri üçün satış komissiyası 2%, digər paketlər üçün 5%."""
+        if self.active_subscription_plan == 'UNLIMITED':
+            return Decimal('2.00')
+        return Decimal('5.00')
+
     @property
     def average_rating(self):
         agg = self.received_reviews.aggregate(avg=models.Avg('rating'))['avg']
@@ -622,7 +628,7 @@ class Delivery(models.Model):
         listing = self.auction_result.listing
         seller = listing.creator
         gross = self.escrow_amount
-        rate = self.commission_rate if self.commission_rate is not None else Decimal('5.00')
+        rate = seller.get_commission_rate()
         commission = (gross * rate / Decimal('100.00')).quantize(Decimal('0.01'))
         net_payout = gross - commission
 
@@ -639,6 +645,7 @@ class Delivery(models.Model):
             description=f"'{listing.title}' anbara çatdı — satış gəliri: {net_payout} ₼ (Ümumi: {gross} ₼, FireSale komissiyası {rate}%: -{commission} ₼)"
         )
 
+        self.commission_rate = rate
         self.commission_amount = commission
         self.seller_payout_amount = net_payout
         self.escrow_released = True
@@ -646,7 +653,7 @@ class Delivery(models.Model):
         if not self.received_at_hub_at:
             self.received_at_hub_at = timezone.now()
         self.save(update_fields=[
-            'commission_amount', 'seller_payout_amount',
+            'commission_rate', 'commission_amount', 'seller_payout_amount',
             'escrow_released', 'escrow_released_at', 'received_at_hub_at'
         ])
 

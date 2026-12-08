@@ -1656,6 +1656,7 @@ def checkout_view(request, listing_id):
                             'delivery_fee': delivery_fee,
                             'status': 'AWAITING_SELLER_DROPOFF',
                             'escrow_amount': price,
+                            'commission_rate': product.creator.get_commission_rate(),
                             'escrow_released': False,
                         }
                     )
@@ -2054,6 +2055,7 @@ def plans_view(request):
             "color": "danger",
             "features": [
                 "Limitsiz sayda aktiv hərrac və avtomobil",
+                "Satış komissiyası 5% yox, cəmi 2%!",
                 "Rəsmi Diler / Qızılı Təsdiq nişanı",
                 "VIP önə çıxarma və sponsor üstünlüyü",
                 "Şəxsi menecer və korporativ hesabat",
@@ -2477,12 +2479,13 @@ def download_receipt_pdf_view(request, listing_id):
     price = auction_result.winning_bid.amount if auction_result.winning_bid else product.starting_bid
     fee = delivery.delivery_fee if delivery else Decimal("0.00")
     total = price + fee
-    commission = delivery.commission_amount if (delivery and delivery.commission_amount) else (price * Decimal("0.05")).quantize(Decimal("0.01"))
+    rate = delivery.commission_rate if (delivery and delivery.commission_rate) else product.creator.get_commission_rate()
+    commission = delivery.commission_amount if (delivery and delivery.commission_amount) else (price * rate / Decimal("100.00")).quantize(Decimal("0.01"))
     fin_rows = [
         ("Mehsul Qiymeti:", f"{price} AZN"),
         ("Kuryer / Karqo Haqqi:", f"{fee} AZN"),
         ("Yekun Odenilen Mebleg:", f"{total} AZN"),
-        ("FireSale Komissiyasi (5%):", f"{commission} AZN"),
+        (f"FireSale Komissiyasi ({rate}%):", f"{commission} AZN"),
         ("Escrow Statusu:", "Saticiya kocurulub" if (delivery and delivery.escrow_released) else ("Aliciya geri qaytarilib" if (delivery and delivery.escrow_refunded) else "Platforma Escrow hesabinda qorunur")),
         ("Izleme Kodu:", ascii_safe(delivery.tracking_code if (delivery and delivery.tracking_code) else "Anbara catdiqda teyin edilecek")),
         ("Dasiyici / Kuryer:", ascii_safe(delivery.get_carrier_display() if (delivery and delivery.carrier) else "FireSale Anbar Catdirilma")),
